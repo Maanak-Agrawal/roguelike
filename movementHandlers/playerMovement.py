@@ -1,0 +1,102 @@
+from funcs import *
+# TYLER PLEASE REVIEW THIS!!! IVE NEVER MADE ONE OF THESE SO ITS PROBABLY BAD
+
+class PlayerMovementHandler():
+  # static variable
+  keyAxis = {
+    'x': ['a', 'd', 'left', 'right'],
+    'y': ['w', 's', 'up', 'down'],
+  }
+
+  keyData = {
+      'w': -2,
+      's': 2,
+      'a': -2,
+      'd': 2,
+
+      'up': -2,
+      'down': 2,
+      'left': -2,
+      'right': 2,
+  }
+
+  def __init__(self, game):
+    self.game = game
+    self.movementKeys = {
+      'w': False,
+      's': False,
+      'a': False,
+      'd': False,
+
+      'up': False,
+      'down': False,
+      'left': False,
+      'right': False,
+    }
+
+    # GIVE IT A SECOND ITLL MAKE SENSE
+    self.lengthQueue = 0
+    self.order = {
+      'w': False,
+      's': False,
+      'a': False,
+      'd': False,
+
+      'up': False,
+      'down': False,
+      'left': False,
+      'right': False,
+
+    }
+
+
+  def addKeyPressed(self, key):
+    if key in self.movementKeys:
+      self.movementKeys[key] = True
+
+      self.lengthQueue += 1
+      self.order[key] = self.lengthQueue
+
+  def releaseKey(self, key):
+    if key in self.movementKeys:
+      self.movementKeys[key] = False
+      self.order[key] = False
+      self.lengthQueue -= 1
+      # also need to decrament all the values within key
+      for key2, number in self.order.items():
+        if number != False and number > self.lengthQueue:
+          self.order[key2] -= 1
+
+  def getMovement(self,):
+    # idea is to
+    highestPriority = [None, None]
+    curKey = [None, None]
+
+    for key in self.order:
+      if self.order[key] != False:
+        if key in self.keyAxis['x']:
+          if highestPriority[0] == None:
+            highestPriority[0] = self.order[key]
+            curKey[0] = key
+            continue
+          # so now compare the keys
+          if self.order[key] > highestPriority[0]:
+            highestPriority[0] = self.order[key]
+            curKey[0] = key
+        else:
+          if highestPriority[1] == None:
+            highestPriority[1] = self.order[key]
+            curKey[1] = key
+            continue
+          # so now compare the keys
+          if self.order[key] > highestPriority[1]:
+            highestPriority[1] = self.order[key]
+            curKey[1] = key
+
+    # so now we have the key movements. So return the data from our static lists
+    movement = [0, 0]    
+    if curKey[0] != None:
+      movement[0] = self.keyData[curKey[0]]
+    if curKey[1] != None:
+      movement[1] = self.keyData[curKey[1]]
+    return movement
