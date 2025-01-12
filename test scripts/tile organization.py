@@ -13,8 +13,7 @@ class TylerChunk():
   def render():
     # calculate the positions on screen (this is really really easy to do)
     
-    # pretend all of these values are accurate
-
+    # pretend all of these values are accuratefjehioafjeia
     # these values are in tile positions
     xRange = (0, 34)
 
