@@ -9,6 +9,7 @@ uniform sampler2D tex;
 uniform bool grayscale;
 uniform bool blur;
 uniform bvec3 tints;
+uniform float flashIntensity;
 
 in vec2 uvs;
 out vec4 fColor;
@@ -16,6 +17,11 @@ out vec4 fColor;
 // this is all run in parallel on the gpu (time isnt really an issue, just dont write bad code)
 vec3 applyGrayscale(vec3 color){
   return vec3((color.r + color.g + color.b) / 3);
+}
+
+vec3 flashEffect(vec3 color){
+  const vec3 white = vec3(1.0);
+  return mix(color, white, flashIntensity);
 }
 
 vec3 blurImage(){
@@ -70,7 +76,7 @@ void main(){
   if (tints.b){
     color = tintColor(color, 2);
   }
-    
+  color = flashEffect(color);  
   // 1.0 is called the homogenous number
   fColor = vec4(color.rgb, 1.0);
 }

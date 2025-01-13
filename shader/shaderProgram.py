@@ -15,6 +15,8 @@ class ShaderProgram():
     self.quadBuffer = self.createQuadBuffer()
     self.renderObject = self.ctx.vertex_array(self.program, [(self.quadBuffer, '2f 2f', 'vert', 'texcoord')])
 
+    self.time = 0.0
+
   def createQuadBuffer(self,):
     quadBuffer = self.ctx.buffer(data=array('f', [
       # position (x, y), uv coords (x, y)
@@ -36,6 +38,8 @@ class ShaderProgram():
 
   # biggest parameter list our whole game will get.
   def renderScreen(self, image, grayscale, blur, tints,):
+    self.time += 0.05
+
     # make the screen the framebuffer
     self.ctx.screen.use()
     tex = self.surfToTexture(image)
@@ -69,6 +73,7 @@ class ShaderProgram():
     self.program['grayscale'] = grayscale 
     self.program['blur'] = blurred
     self.program['tints'] = tints
+    self.program['flashIntensity'] = self.time % 0.9
     
     # now render the texture onto the framebuffer (created above)
     texture.swizzle = 'RGBA'
