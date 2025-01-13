@@ -76,7 +76,7 @@ void main(){
   if (tints.b){
     color = tintColor(color, 2);
   }
-  color = flashEffect(color);  
+  color = flashEffect(color);
   // 1.0 is called the homogenous number
   fColor = vec4(color.rgb, 1.0);
 }

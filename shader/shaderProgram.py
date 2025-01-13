@@ -38,7 +38,7 @@ class ShaderProgram():
 
   # biggest parameter list our whole game will get.
   def renderScreen(self, image, grayscale, blur, tints,):
-    self.time += 0.05
+    self.time += 0
 
     # make the screen the framebuffer
     self.ctx.screen.use()

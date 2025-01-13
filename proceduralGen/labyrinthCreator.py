@@ -23,6 +23,10 @@ import random
 # Throw all of this info into a labyrinth (class)
 
 
+# info chunk class:
+# The position the chunk stores is the center of a chunk
+# Tiles in the chunks can be 16 in each direction from the center of a chunk
+
 class LabyrinthCreator():
   def __init__(self, game, physicsTiles):
     self.game = game
@@ -33,6 +37,16 @@ class LabyrinthCreator():
 
     self.generate(physicsTiles)
     self.autotile(physicsTiles)
+    self.fixChunkSize()
+
+    for loc in self.chunks:
+      chunk = self.chunks[loc]
+      for loc2 in self.chunks:
+        chunk2 = self.chunks[loc]
+        if chunk == chunk2:
+          continue
+
+        # check for overlap
 
   # these will get us the 4 points our walkers will use as the heuristics
   def generatePoints(self):
@@ -173,44 +187,57 @@ class LabyrinthCreator():
         else:
           tile.changeType('floor', physicsTiles)
 
+  # will take in a tile position and shoot out a chunk
   def getChunk(self, pos):
+    CHUNK_SIZE = 16 # <-- in tiles
+
     if pos in self.chunks:
       return self.chunks[pos]
     else:
       for loc in self.chunks:
         chunk = self.chunks[loc]
-        tempPos = [((pos[0] // chunk.size) * chunk.size), ((pos[1] // chunk.size) * chunk.size)]
-        if tempPos[0] >= chunk.pos[0] and tempPos[0] <= chunk.pos[0] + chunk.size and tempPos[1] >= chunk.pos[1] and tempPos[1] <= chunk.pos[1] + chunk.size:
+        size = chunk.size
+        chunk.size = CHUNK_SIZE
+        tempPos = [((pos[0] // CHUNK_SIZE) * CHUNK_SIZE), ((pos[1] // CHUNK_SIZE) * CHUNK_SIZE)]
+        if tempPos[0] >= chunk.pos[0] and tempPos[0] <= chunk.pos[0] + CHUNK_SIZE and tempPos[1] >= chunk.pos[1] and tempPos[1] <= chunk.pos[1] + CHUNK_SIZE:
+          chunk.size = size
           return chunk
+        chunk.size = size
     
     # create a chunk since there isnt one available and return it
-    return self.makeChunk(pos)
+    return self.makeChunk(pos, CHUNK_SIZE)
 
-  def makeChunk(self, pos):
-    CHUNK_SIZE = 16 # <-- in tiles
-    # round the position to
+  # will create a chunk at the closest position to a tile position
+  # will not overlap with other chunks
+  def makeChunk(self, pos, CHUNK_SIZE):
+    CHUNK_SIZE = CHUNK_SIZE # <-- in tiles
+    # round the position to chunksize
     cPos = list(pos)
     cPos[0] = ((cPos[0] // CHUNK_SIZE) * CHUNK_SIZE)
     cPos[1] = ((cPos[1] // CHUNK_SIZE) * CHUNK_SIZE)
-    # i dont think this should ever be triggering (if im correct)
-    if tuple(cPos) in self.chunks:
-      print('found chunk already in self.chunks')
-      if pos[0] < cPos:
-        # move cPos to the left
-        cPos[0] -= CHUNK_SIZE
-      elif pos[0] > cPos:
-        # move cPos to the right
-        cPos[0] += CHUNK_SIZE
 
-      if pos[1] < cPos:
+    if tuple(cPos) in self.chunks:
+      if pos[0] < cPos[0]:
+        # move cPos to the left
+        cPos[0] -= CHUNK_SIZE * 2
+      elif pos[0] > cPos[0]:
+        # move cPos to the right
+        cPos[0] += CHUNK_SIZE * 2
+
+      if pos[1] < cPos[1]:
         # move cPos up
-        cPos[1] -= CHUNK_SIZE
-      elif pos[1] > cPos:
+        cPos[1] -= CHUNK_SIZE * 2
+      elif pos[1] > cPos[1]:
         # move cPos down
-        cPos[1] += CHUNK_SIZE
+        cPos[1] += CHUNK_SIZE * 2
 
     # so now pos is correct, so make the chunk (empty currently)
     c = Chunk(cPos, CHUNK_SIZE)
     self.chunks[tuple(cPos)] = c
     return c
 
+  def fixChunkSize(self):
+    for chunkPos in self.chunks:
+      chunk = self.chunks[chunkPos]
+      chunk.setSize()
+      print(chunk.size)
