@@ -56,7 +56,7 @@ class Chunk:
     else:
       return tileSize * (self.pos[1] - self.size[1])
     
-  def getRight(self, tiled=True, tileSize=16):
+  def getBottom(self, tiled=True, tileSize=16):
     if tiled:
       return self.pos[1] + self.size[1]
     else:

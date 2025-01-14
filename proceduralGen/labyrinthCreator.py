@@ -17,13 +17,11 @@ import random
 # Go through all of the tile
 # Make walls on borders to start
 
-
-# after we are done with that (autotiling)
+# after we are done with that (autotiling) - on hold, will continue once we have art and some trap ideas
 # Seperate the tiles into chunks (create chunk class)
 # Throw all of this info into a labyrinth (class)
 
-
-# info chunk class:
+# Chunk class info:
 # The position the chunk stores is the center of a chunk
 # Tiles in the chunks can be 16 in each direction from the center of a chunk
 
@@ -39,14 +37,8 @@ class LabyrinthCreator():
     self.autotile(physicsTiles)
     self.fixChunkSize()
 
-    for loc in self.chunks:
-      chunk = self.chunks[loc]
-      for loc2 in self.chunks:
-        chunk2 = self.chunks[loc]
-        if chunk == chunk2:
-          continue
-
-        # check for overlap
+    # convert chunks -> list:
+    self.chunks = [chunk for pos, chunk in self.chunks.items()]
 
   # these will get us the 4 points our walkers will use as the heuristics
   def generatePoints(self):
@@ -240,4 +232,3 @@ class LabyrinthCreator():
     for chunkPos in self.chunks:
       chunk = self.chunks[chunkPos]
       chunk.setSize()
-      print(chunk.size)

@@ -6,8 +6,8 @@ class GunnerEntity(PhysicsEntity):
     super().__init__(game, pos, entitySize, entitySprite, entityType)
     self.gun = BaseGun(game, gunSprite, self, 3, projectileManager)
   
-  def update(self, tilemap, movement=(0,0),  displayWidth=(360), collision=True):
-    super().update(tilemap,movement, collision)
+  def update(self, tilemap, movement=(0,0),  displayWidth=(360), collision=True, offset=(0,0), surf=None):
+    super().update(tilemap,movement, collision, offset, surf)
     self.gun.update(displayWidth)
   
   def render(self,):

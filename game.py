@@ -167,7 +167,7 @@ class Game:
     # moves the scroll in the direction of the player, smoothing out the closer it gets
     self.scroll[0] += (self.player.pos[0]  - self.display.get_width() // 2 - self.scroll[0]) / 15
     self.scroll[1] += (self.player.pos[1]  - self.display.get_height() // 2 - self.scroll[1]) / 15
-    self.player.update(self.tilemap, self.display, True)
+    self.player.update(self.tilemap, self.display, True, (int(self.scroll[0]), int(self.scroll[1])), self.display)
 
   def render(self,):
     self.display.fill((10, 10, 20))
