@@ -20,10 +20,10 @@ class Player(GunnerEntity):
     pos = (mousePos[0] - display.get_width() / 2, mousePos[1] - display.get_height() / 2)
     self.gun.shoot(pos)
   
-  def update(self, tilemap, display, collision=True, offset=(0,0), surf=None):
+  def update(self, tilemap, display, collision=True,):
     if self.shooting:
       self.shoot(display)
-    super().update(tilemap, self.movementHandler.getMovement(), display.get_width(), collision, offset, surf)
+    super().update(tilemap, self.movementHandler.getMovement(), display.get_width(), collision,)
 
   def render(self,):
     self.gun.render()

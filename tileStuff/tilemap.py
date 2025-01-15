@@ -4,73 +4,63 @@ from tileStuff.tile import Tile
 
 from proceduralGen.labyrinthCreator import LabyrinthCreator
 
-# will make sense later tyler, i just premade some things
-NEIGHBOR_OFFSETS = [(-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 0), (0, 1), (1, -1), (1, 0), (1, 1)]
 
+NEIGHBOR_OFFSETS = [(-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 0), (0, 1), (1, -1), (1, 0), (1, 1)]
 PHYSICS_TILES = {'wall',}
 
 class TileMap:
   def __init__(self, game) -> None:
     self.game = game
     self.tileSize: int = 16
+    self.mapCreator = LabyrinthCreator(game, PHYSICS_TILES,)
+    self.tiles = self.mapCreator.tiles
 
-    self.chunks = LabyrinthCreator(game, PHYSICS_TILES).chunks
+    # will store a coord, and will lead to all tiles neighboring it
+    self.cachedNeighbors = {}
 
-  def getChunk(self, coord):
-    # if no chunks are found then there is A) a glitch or B) Im experimenting
-    for chunk in self.chunks:
-      if coord[0] >= chunk.getLeft(tiled=False, tileSize=self.tileSize) and coord[0] <= chunk.getRight(tiled=False, tileSize=self.tileSize) and coord[1] >= chunk.getTop(tiled=False, tileSize=self.tileSize) and coord[1] <= chunk.getBottom(tiled=False, tileSize=self.tileSize):
-        return chunk
-      
-    return None
+    # will store a offset and then all the tiles on screen
+    self.cachedScreenTiles = {}
 
-  # this is also 'loaded' chunks in other games. Chunks that recieve updates are gonna be here      
-  def visibleChunks(self, offset, surf):
-    visibleChunks = []
-    for chunk in self.chunks:
-      if chunk.getLeft(tiled=False, tileSize=self.tileSize) <= (offset[0] + surf.get_width()) and chunk.getRight(tiled=False, tileSize=self.tileSize) >= (offset[0] - surf.get_width()) and chunk.getTop(tiled=False, tileSize=self.tileSize) <= (offset[1] + surf.get_height()) and chunk.getBottom(tiled=False, tileSize=self.tileSize) >= (offset[1] - surf.get_height()):
-        visibleChunks.append(chunk)
-    
-    return visibleChunks
-
-
-  # this will change once chunks and labyrinths are implemented
-  # add an optimization here (cached things)
-  def tilesAround(self, coord, offset, surf):
-    chunks = self.visibleChunks(offset, surf)
+  def tilesAround(self, coord,):
     # convert the coord to a tuple and tile coord
     coordTiled = (int(coord[0] // self.tileSize), int(coord[1] // self.tileSize))
+    if coordTiled in self.cachedNeighbors:
+      return self.cachedNeighbors[coordTiled]
     tiles = []
     for offset in NEIGHBOR_OFFSETS:
       loc = (coordTiled[0] + offset[0], coordTiled[1] + offset[1])
-      for chunk in chunks:
-        if loc in chunk.tiles:
-          tiles.append(chunk.tiles[loc])
-    
+      if loc in self.tiles:
+        tiles.append(self.tiles[loc])
+
+    self.cachedNeighbors[coordTiled] = tiles    
     return tiles
 
-  def physicsTilesAround(self, coord, offset, surf):
+  def physicsTilesAround(self, coord,):
     physicsTiles = []
-    for tile in self.tilesAround(coord, offset, surf):
+    for tile in self.tilesAround(coord,):
       if tile.solid:
         physicsTiles.append(tile)
-    print(physicsTiles)
     return physicsTiles
 
   # this needs a rename
-  def typeTilesAround(self, goalType, coord, offset, surf):
+  def typeTilesAround(self, goalType, coord,):
     goalTiles = []
-    for tile in self.tilesAround(coord, offset, surf):
+    for tile in self.tilesAround(coord,):
       if tile.type == goalType:
         goalTiles.append(tile)
 
   def render(self, surf, offset=(0,0)):
     # so surf isnt really used to actually render (not in this function at least)
     # its used to help only render the things on screen
-    for x in range(offset[0] // self.tileSize, (offset[0] + surf.get_width()) // self.tileSize + 1):
-      for y in range(offset[1] // self.tileSize, (offset[1] + surf.get_height()) // self.tileSize + 1):
-        pos = (x, y)
-        for chunk in self.visibleChunks(offset, surf):
-          if pos in chunk.tiles:
-            chunk.tiles[pos].render(self.tileSize, )
-
+    if offset in self.cachedScreenTiles:
+      for tile in self.cachedScreenTiles[offset]:
+        tile.render(self.tileSize)
+    else:
+      self.cachedScreenTiles[offset] = []
+      for x in range(offset[0] // self.tileSize, (offset[0] + surf.get_width()) // self.tileSize + 1):
+        for y in range(offset[1] // self.tileSize, (offset[1] + surf.get_height()) // self.tileSize + 1):
+          pos = (x, y)
+          if pos in self.tiles:
+            tile = self.tiles[pos]
+            self.cachedScreenTiles[offset].append(tile)
+            tile.render(self.tileSize, )

@@ -47,10 +47,10 @@ class ProjectileManager:
   def addProjectile(self, angle, speed, pos, collision, power, image):
     self.projectiles.append(Projectile(self.game, angle, pos, speed, collision, power, self, image))
 
-  def update(self, tilemap):
+  def update(self, tilemap,):
     for projectile in self.projectiles.copy():
       projectile.render()
-      if projectile.update(tilemap):
+      if projectile.update(tilemap,):
         self.projectiles.remove(projectile)
       elif projectile.timer <= 0:
         self.projectiles.remove(projectile)

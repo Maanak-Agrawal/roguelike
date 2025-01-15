@@ -11,7 +11,7 @@ class BaseParticle(AngleMovement):
     self.depth = depth
     self.type = particleType
   
-  def update(self, tilemap):
+  def update(self, tilemap,):
     self.timer = max(0, self.timer - 0.1)
     return super().update(tilemap,)
 

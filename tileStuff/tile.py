@@ -9,12 +9,17 @@ class Tile():
     self.img = img
     self.solid = self.isSolid(physicsTiles)
 
+    # so this is used in pathfinding, since we use tiles as our nodes for our graph
+    self.prevNode = None
+
   def isSolid(self, physicsTiles) -> bool:
     return self.type in physicsTiles
 
   def changeType(self, tileType, physicsTiles):
     self.type = tileType
     self.solid = self.isSolid(physicsTiles)
+
+    # add logic to modify graph here
 
   def getRect(self, tileSize):
     return pygame.Rect(self.pos[0] * tileSize, self.pos[1] * tileSize, tileSize, tileSize)

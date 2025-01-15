@@ -2,9 +2,6 @@ from proceduralGen.walker import Walker
 from funcs import *
 
 from tileStuff.tile import Tile
-from proceduralGen.chunk import Chunk
-
-import pygame
 import random
 
 # create premature tiles (not gonna make sense)
@@ -18,27 +15,16 @@ import random
 # Make walls on borders to start
 
 # after we are done with that (autotiling) - on hold, will continue once we have art and some trap ideas
-# Seperate the tiles into chunks (create chunk class)
-# Throw all of this info into a labyrinth (class)
-
-# Chunk class info:
-# The position the chunk stores is the center of a chunk
-# Tiles in the chunks can be 16 in each direction from the center of a chunk
 
 class LabyrinthCreator():
-  def __init__(self, game, physicsTiles):
+  def __init__(self, game, physicsTiles, ):
     self.game = game
     self.goalPoints = self.generatePoints()
     self.walkers = []
     self.tiles = {}
-    self.chunks = {}
 
-    self.generate(physicsTiles)
+    self.generate(physicsTiles,)
     self.autotile(physicsTiles)
-    self.fixChunkSize()
-
-    # convert chunks -> list:
-    self.chunks = [chunk for pos, chunk in self.chunks.items()]
 
   # these will get us the 4 points our walkers will use as the heuristics
   def generatePoints(self):
@@ -67,7 +53,7 @@ class LabyrinthCreator():
     return points
 
   # this will get a random assortment of tiles (it wont look good here)
-  def generate(self, physicsTiles):
+  def generate(self, physicsTiles, ):
     walkerDict = {
       self.goalPoints[0]: [],
       self.goalPoints[1]: [],
@@ -120,7 +106,6 @@ class LabyrinthCreator():
           if pos not in self.tiles:
             t = (Tile(self.game, pos, self.game.assets['baseTile'], 'floor', physicsTiles))
             self.tiles[pos] = t
-            self.getChunk(pos).addTile(pos, t)
 
 
         for y in range(tileDimension[1]):
@@ -128,7 +113,6 @@ class LabyrinthCreator():
           if pos not in self.tiles:
             t = (Tile(self.game, pos, self.game.assets['baseTile'], 'floor', physicsTiles))
             self.tiles[pos] = t
-            self.getChunk(pos).addTile(pos, t)
 
 
         # now check if walker is at its Goal Position
@@ -178,57 +162,3 @@ class LabyrinthCreator():
           break
         else:
           tile.changeType('floor', physicsTiles)
-
-  # will take in a tile position and shoot out a chunk
-  def getChunk(self, pos):
-    CHUNK_SIZE = 16 # <-- in tiles
-
-    if pos in self.chunks:
-      return self.chunks[pos]
-    else:
-      for loc in self.chunks:
-        chunk = self.chunks[loc]
-        size = chunk.size
-        chunk.size = CHUNK_SIZE
-        tempPos = [((pos[0] // CHUNK_SIZE) * CHUNK_SIZE), ((pos[1] // CHUNK_SIZE) * CHUNK_SIZE)]
-        if tempPos[0] >= chunk.pos[0] and tempPos[0] <= chunk.pos[0] + CHUNK_SIZE and tempPos[1] >= chunk.pos[1] and tempPos[1] <= chunk.pos[1] + CHUNK_SIZE:
-          chunk.size = size
-          return chunk
-        chunk.size = size
-    
-    # create a chunk since there isnt one available and return it
-    return self.makeChunk(pos, CHUNK_SIZE)
-
-  # will create a chunk at the closest position to a tile position
-  # will not overlap with other chunks
-  def makeChunk(self, pos, CHUNK_SIZE):
-    CHUNK_SIZE = CHUNK_SIZE # <-- in tiles
-    # round the position to chunksize
-    cPos = list(pos)
-    cPos[0] = ((cPos[0] // CHUNK_SIZE) * CHUNK_SIZE)
-    cPos[1] = ((cPos[1] // CHUNK_SIZE) * CHUNK_SIZE)
-
-    if tuple(cPos) in self.chunks:
-      if pos[0] < cPos[0]:
-        # move cPos to the left
-        cPos[0] -= CHUNK_SIZE * 2
-      elif pos[0] > cPos[0]:
-        # move cPos to the right
-        cPos[0] += CHUNK_SIZE * 2
-
-      if pos[1] < cPos[1]:
-        # move cPos up
-        cPos[1] -= CHUNK_SIZE * 2
-      elif pos[1] > cPos[1]:
-        # move cPos down
-        cPos[1] += CHUNK_SIZE * 2
-
-    # so now pos is correct, so make the chunk (empty currently)
-    c = Chunk(cPos, CHUNK_SIZE)
-    self.chunks[tuple(cPos)] = c
-    return c
-
-  def fixChunkSize(self):
-    for chunkPos in self.chunks:
-      chunk = self.chunks[chunkPos]
-      chunk.setSize()

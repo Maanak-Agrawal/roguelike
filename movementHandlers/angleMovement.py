@@ -11,13 +11,13 @@ class AngleMovement():
     self.collideNormal = [0,0]
 
 
-  def update(self, tilemap,):
+  def update(self, tilemap, ):
     velocity = (math.cos(self.angle) * self.speed, math.sin(self.angle) * self.speed)
     self.pos[0] += velocity[0]
     self.pos[1] += velocity[1]
 
     if self.collision:
-      for tile in tilemap.physicsTilesAround(self.pos):
+      for tile in tilemap.physicsTilesAround(self.pos,):
         tileRect = tile.getRect(tilemap.tileSize)
         if tileRect.collidepoint(self.pos):
           if velocity[0] < 0:

@@ -70,7 +70,7 @@ class ParticleManager:
   def update(self, tilemap):
     for particle in self.particles.copy():
       particle.render()
-      if particle.update(tilemap):
+      if particle.update(tilemap,):
         if particle.depth < 5:
           # create 2 smaller particles that go away from the tile
           normalAngle = math.atan2(particle.collideNormal[1], particle.collideNormal[0])
@@ -81,7 +81,7 @@ class ParticleManager:
             self.addParticle(angle * 1.5, particle.pos, speed, particle.collision, particle.color, particle.timer * random.random() * 1.25, particle.outlined, particle.depth + 1)
           elif particle.type == 'glowing':
             color = (int(particle.color[0] // 1.25), int(particle.color[1] // 1.25), int(particle.color[2] // 1.25),)
-            glowColor = (int(particle.glowColor[0] // 1.25), int(particle.glowColor[1] // 1.25), int(particle.glowColor[2] // 1.25),)
+            glowColor = (int(particle.glowColor[0] * 1.25), int(particle.glowColor[1] * 1.25), int(particle.glowColor[2] * 1.25),)
             self.addGlowingParticle(angle * 0.5, particle.pos,  speed, particle.collision, color, particle.timer * random.random() * 1.25, particle.outlined, particle.depth + 1, glowColor)
             self.addGlowingParticle(angle * 1.5, particle.pos, speed, particle.collision, color, particle.timer * random.random() * 1.25, particle.outlined, particle.depth + 1, glowColor)
 

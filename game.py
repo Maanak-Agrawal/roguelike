@@ -69,7 +69,7 @@ class Game:
 
   def renderShadedSprite(self, image, pos, grayscale=False):
     offsettedPos = (pos[0] - self.scroll[0], pos[1] - self.scroll[1])
-    self.shaderProgram.renderIndividualImage(image, offsettedPos, self.display, False, False, (False, False, True))
+    self.shaderProgram.renderIndividualImage(image, offsettedPos, self.display, grayscale, False, (False, False, True))
 
   def renderNormalSprite(self, image, pos, outlined=False, outlineColor=((255,255,255)), flags=0):
     offsettedPos = (pos[0] - int(self.scroll[0]), pos[1] - int(self.scroll[1]))
@@ -159,7 +159,7 @@ class Game:
       if self.spaceHeld:
         for i in range(10):
           if random.random() < 0.75:
-            self.particleManager.addGlowingParticle(randomAngle(), self.player.pos, random.random() * 2, True, (25, 25, 25), random.random() * 10, random.random() < 0.25, 0, (12, 12, 12))
+            self.particleManager.addGlowingParticle(randomAngle(), self.player.pos, random.random() * 2, True, (255, 255, 255), random.random() * 10, random.random() < 0.25, 0, (25, 25, 60))
           else:
             self.particleManager.addParticle(randomAngle(), self.player.pos, random.random() * 2, True, (255, 255, 255), random.random() * 10, random.random() < 0.8, 0)
 
@@ -167,7 +167,7 @@ class Game:
     # moves the scroll in the direction of the player, smoothing out the closer it gets
     self.scroll[0] += (self.player.pos[0]  - self.display.get_width() // 2 - self.scroll[0]) / 15
     self.scroll[1] += (self.player.pos[1]  - self.display.get_height() // 2 - self.scroll[1]) / 15
-    self.player.update(self.tilemap, self.display, True, (int(self.scroll[0]), int(self.scroll[1])), self.display)
+    self.player.update(self.tilemap, self.display, True,)
 
   def render(self,):
     self.display.fill((10, 10, 20))
@@ -175,10 +175,10 @@ class Game:
     self.tilemap.render(self.display, renderScroll)
     # because of how these managers work, handling updates and renders in 1 step is better. Its O(n^2) -> O(n)\
     # This ^ will occur a lot, mostly across stuff like enemies where doing( for entity in list: ... ) is required
-    self.particleManager.update(self.tilemap)
-    self.projectileManager.update(self.tilemap)
+    self.particleManager.update(self.tilemap, )
+    self.projectileManager.update(self.tilemap,)
     self.player.render()
-    self.font.render(f'Particles: {str(len(self.particleManager.particles))}     Projectiles: {str(len(self.projectileManager.projectiles))}', (self.player.pos[0] - self.display.get_width() / 4, self.player.pos[1] - self.display.get_height() / 4, ))
+    self.font.render(f'Particles: {str(len(self.particleManager.particles))} Projectiles: {str(len(self.projectileManager.projectiles))}', (self.player.pos[0] - self.display.get_width() / 4, self.player.pos[1] - self.display.get_height() / 4, ))
 
     self.screen.blit(pygame.transform.scale(self.display, self.screen.get_size()), (0,0))
     self.shaderProgram.renderScreen(self.screen, False, False, tints=(False, False, False))

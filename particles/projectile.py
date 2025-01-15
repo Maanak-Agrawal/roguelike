@@ -9,9 +9,9 @@ class Projectile(AngleMovement):
     self.manager = manager
     self.timer = timer
 
-  def update(self, tilemap):
+  def update(self, tilemap, ):
     self.timer -= 0.1
-    return super().update(tilemap)
+    return super().update(tilemap, )
 
   # we render using the center of the sprite. So adjust accordingly.
   def render(self,):
