@@ -10,6 +10,8 @@ from funcs import *
 from entities.physicsEntity import PhysicsEntity
 from entities.gunnerEntity import GunnerEntity
 from entities.player import Player
+from entities.baseEnemy import BaseEnemy
+
 
 from shader.shaderProgram import ShaderProgram
 
@@ -45,6 +47,8 @@ class Game:
     timeTaken = time.perf_counter() - genStart
     self.player = Player(self, (0, 0), (4, 14), self.assets['baseSprite'], self.assets['baseGun'], self.projectileManager)
     self.scroll = [self.player.pos[0]  - self.display.get_width() // 2, self.player.pos[1]  - self.display.get_height() // 2]
+
+    self.enemy = BaseEnemy(self, (0, 50), (4, 14), self.assets['baseSprite'], 'enemy', True, self.tilemap.tileSize, 500, 1.25, 180, 30)
 
     self.spaceHeld = False
     print(f'Generation took {timeTaken} seconds')
@@ -168,6 +172,8 @@ class Game:
     self.scroll[0] += (self.player.pos[0]  - self.display.get_width() // 2 - self.scroll[0]) / 15
     self.scroll[1] += (self.player.pos[1]  - self.display.get_height() // 2 - self.scroll[1]) / 15
     self.player.update(self.tilemap, self.display, True,)
+    self.enemy.update(self.tilemap, self.player)
+
 
   def render(self,):
     self.display.fill((10, 10, 20))
@@ -177,6 +183,7 @@ class Game:
     # This ^ will occur a lot, mostly across stuff like enemies where doing( for entity in list: ... ) is required
     self.particleManager.update(self.tilemap, )
     self.projectileManager.update(self.tilemap,)
+    self.enemy.render()
     self.player.render()
     self.font.render(f'Particles: {str(len(self.particleManager.particles))} Projectiles: {str(len(self.projectileManager.projectiles))}', (self.player.pos[0] - self.display.get_width() / 4, self.player.pos[1] - self.display.get_height() / 4, ))
 
