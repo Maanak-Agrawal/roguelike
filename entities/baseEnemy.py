@@ -4,7 +4,8 @@ from funcs import *
 from entities.physicsEntity import PhysicsEntity
 
 class BaseEnemy(PhysicsEntity):
-  def __init__(self, game, pos, size, sprite, entityType, collision, tileSize, detectionRadius, speed, chasingSteps, chaseCD):
+
+  def __init__(self, game, pos, size, sprite, entityType, collision, tileSize, detectionRadius, speed, chasingSteps, movementPauseLength):
     super().__init__(game, pos, size, sprite, entityType)
 
 
@@ -15,18 +16,23 @@ class BaseEnemy(PhysicsEntity):
     self.chasingSteps = chasingSteps
     self.remainingSteps = 0
 
-    self.chaseCD = chaseCD
-    self.remainingChaseCD = 0
+    self.movementPauseLength = movementPauseLength
+    self.movementCD = 0
 
     self.collision = collision
 
-  # heres our raycast function:
-  def raycast(self, playerPos, tilemap):
-    RAYCAST_STEPS = 60
-    raycastVelocity = [(playerPos[0] - self.pos[0]) / RAYCAST_STEPS, (playerPos[1] - self.pos[1]) / RAYCAST_STEPS]
+    self.targetPos = None
+
+    # will basically control behavior. Idle is walking around, chasing is moving to targetPos. (easy to add more)
+    self.action = 'patrol'
+
+  def hasLineOfSight(self, pos, tilemap):
+    # this acts as accuracy. The higher it is the more accurate (but will take significantly longer)
+    RAYCAST_STEPS = 6000
+    raycastVelocity = [(pos[0] - self.pos[0]) / RAYCAST_STEPS, (pos[1] - self.pos[1]) / RAYCAST_STEPS]
 
     pos = [self.pos[0], self.pos[1]]
-    playerTile = tilemap.tileAt(playerPos)
+    playerTile = tilemap.tileAt(pos)
 
     for i in range(RAYCAST_STEPS):
       pos[0] += raycastVelocity[0]
@@ -39,39 +45,70 @@ class BaseEnemy(PhysicsEntity):
           return False # we have LOS
         elif tile == playerTile:
           return True # we dont have LOS
-
-    
+           
     return False # no LOS
 
-  # once the player enters a certain radius around the enemy we can start raycasting
   def playerInRadius(self, playerPos):
-    if getDistance(self.pos, playerPos) <= self.detectionRadius:
-      return True
+    return getDistance(self.pos, playerPos) <= self.detectionRadius
 
-    return False
+  def getVelocity(self):
+    if self.movementCD == 0 and self.remainingSteps > 0:
+      angle = math.atan2(self.targetPos[1] - self.pos[1], self.targetPos[0] - self.pos[0])
+      vel = (math.cos(angle), math.sin(angle))
 
-  def moveToPlayer(self, playerPos):
-    angle = math.atan2(playerPos[1] - self.pos[1], playerPos[0] - self.pos[0])
-    vel = (math.cos(angle) * self.speed, math.sin(angle) * self.speed)
+      vel = (
+        math.copysign(max(1, abs(vel[0])), vel[0]),
+        math.copysign(max(1, abs(vel[1])), vel[1]),
+      )
 
-    vel = (
-      max(1, abs(vel[0])) * (1 if vel[0] > 0 else -1),
-      max(1, abs(vel[1])) * (1 if vel[1] > 0 else -1)
-    )
-    return vel
-
-  def update(self, tilemap, player=None):
-    movement = (0,0)
-    if self.remainingSteps > 0:
-      movement = self.moveToPlayer(player.pos)      
       self.remainingSteps -= 1
-      self.remainingChaseCD = self.chaseCD
-    elif self.playerInRadius(player.pos) and self.remainingChaseCD <= 0:
-      if self.raycast(player.pos, tilemap):
-        self.remainingSteps = self.chasingSteps
-        movement = self.moveToPlayer(player.pos)
-    else:
-      self.remainingChaseCD = max(0, self.remainingChaseCD - 1)
 
-    super().update(tilemap, movement, self.collision)
+      if self.remainingSteps == 0:
+        self.movementCD = self.movementPauseLength
+
+      return vel
+
+    self.movementCD = max(0, self.movementCD - 1)
+
+    return (0, 0)
+
+  def update(self, tilemap, player):
+    self.determineAction(player, tilemap)
+    if self.action == 'patrol':
+      self.patrol()
+    elif self.action == 'aware':
+      self.aware()
+    elif self.action == 'chase':
+      self.chase(player)
+
+    movement = self.getVelocity()
+
+    super().update(tilemap, movement, self.collisions)
+
+  def setRemainingSteps(self, steps):
+    if self.remainingSteps == 0:
+      self.remainingSteps = steps
+
+  def determineAction(self, player, tilemap):
+    if not self.playerInRadius(player.pos):
+      self.action = 'patrol'
+    else: 
+      self.action = 'aware'
+      if self.hasLineOfSight(player.pos, tilemap):
+        self.action = 'chase'
+
+  def patrol(self,):
+    # thats really all the idle function does currently.
+    if self.remainingSteps == 0:
+      self.targetPos = ((self.pos[0] + random.randint(-32, 32), self.pos[1] + random.randint(-32, 32)))
+      self.setRemainingSteps(int(getDistance(self.pos, self.targetPos)) // 2)
+
+  def aware(self,):
+    if self.remainingSteps == 0:
+      self.targetPos = ((self.pos[0] + random.randint(-16, 16), self.pos[1] + random.randint(-8, 8)))
+      self.setRemainingSteps(int(getDistance(self.pos, self.targetPos)) // 2)
+
+  def chase(self, player):
+    self.targetPos = player.pos
+    self.setRemainingSteps(self.chasingSteps)
 

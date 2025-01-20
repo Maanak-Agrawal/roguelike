@@ -16,9 +16,8 @@ class TileMap:
     # will store a coord, and will lead to all tiles neighboring it
     self.cachedNeighbors = {}
 
-    # double dict. 1) margin 2) offset
     # leads to all tiles on screen
-    self.cachedScreenTiles = {0: {},}
+    self.cachedScreenTiles = {}
 
 
   def tileAt(self, coord):
@@ -74,7 +73,7 @@ class TileMap:
     # so surf isnt really used to actually render (not in this function at least)
     # its used to help only render the things on screen
     if offset in self.cachedScreenTiles:
-      for tile in self.cachedScreenTiles[0][offset]:
+      for tile in self.cachedScreenTiles[offset]:
         tile.render(self.tileSize)
     else:
       l = []
@@ -86,4 +85,4 @@ class TileMap:
             l.append(tile)
             tile.render(self.tileSize, )
 
-      self.cachedScreenTiles[0][offset] = l
+      self.cachedScreenTiles[offset] = l

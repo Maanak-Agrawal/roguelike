@@ -48,7 +48,7 @@ class Game:
     self.player = Player(self, (0, 0), (4, 14), self.assets['baseSprite'], self.assets['baseGun'], self.projectileManager)
     self.scroll = [self.player.pos[0]  - self.display.get_width() // 2, self.player.pos[1]  - self.display.get_height() // 2]
 
-    self.enemy = BaseEnemy(self, (0, 50), (4, 14), self.assets['baseSprite'], 'enemy', True, self.tilemap.tileSize, 500, 1.25, 180, 30)
+    self.enemy = BaseEnemy(self, (0, 50), (4, 14), self.assets['baseSprite'], 'enemy', True, self.tilemap.tileSize, 4, 1.25, 180, 30)
 
     self.spaceHeld = False
     print(f'Generation took {timeTaken} seconds')
@@ -73,7 +73,7 @@ class Game:
 
   def renderShadedSprite(self, image, pos, grayscale=False):
     offsettedPos = (pos[0] - self.scroll[0], pos[1] - self.scroll[1])
-    self.shaderProgram.renderIndividualImage(image, offsettedPos, self.display, grayscale, False, (False, False, True))
+    self.shaderProgram.renderIndividualImage(image, offsettedPos, self.display, grayscale, False, (True, True, True))
 
   def renderNormalSprite(self, image, pos, outlined=False, outlineColor=((255,255,255)), flags=0):
     offsettedPos = (pos[0] - int(self.scroll[0]), pos[1] - int(self.scroll[1]))
@@ -174,7 +174,6 @@ class Game:
     self.player.update(self.tilemap, self.display, True,)
     self.enemy.update(self.tilemap, self.player)
 
-
   def render(self,):
     self.display.fill((10, 10, 20))
     renderScroll = (int(self.scroll[0]), int(self.scroll[1]))
@@ -188,7 +187,7 @@ class Game:
     self.font.render(f'Particles: {str(len(self.particleManager.particles))} Projectiles: {str(len(self.projectileManager.projectiles))}', (self.player.pos[0] - self.display.get_width() / 4, self.player.pos[1] - self.display.get_height() / 4, ))
 
     self.screen.blit(pygame.transform.scale(self.display, self.screen.get_size()), (0,0))
-    self.shaderProgram.renderScreen(self.screen, False, False, tints=(False, False, False))
+    self.shaderProgram.renderScreen(self.screen, True, False, tints=(False, False, False))
 
     pygame.display.flip()
 

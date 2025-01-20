@@ -1,6 +1,10 @@
 ✔️
 ❌
 
+QUICK PIVOT
+1) make the enemies use states. e.g. 'idle' 'aware' 'chasing' 'attack'
+  a) do this correctly this time. TYLER PLEASE HELP MEH WITH THIS
+
 have enemies raycast towards the player (the raycast will be the enemies detection distance) ✔️
   if they can see the player: 
     1) Set # of steps ✔️
