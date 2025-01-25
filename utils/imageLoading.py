@@ -6,19 +6,21 @@ import os
 # ^ used to load assets and animations.
 
 # dont worry about why its like this, this is just the path to the file. (all that matters is that it leads to our assets)
-basePath: str = '/Users/aggar/OneDrive/Desktop/maanak/VS Code folder/Trio roguelike project/assets'
+# this will change depending on the users file location. 
+basePath = '/Users/aggar/OneDrive/Desktop/maanak/VS Code folder/Trio roguelike project/assets'
 
-def loadImage(path:str) -> pygame.Surface:
-  # convert helps optimize some stuff behind the hud. We wont see it in effect much.
+def loadImage(path):
+  # convert helps optimize some stuff behind the hood. We wont see it in effect much (speeds game up by roughly 20x)
   image = pygame.image.load(basePath + path).convert_alpha()
   # WE CANT HAVE ANY PURE BLACK IN OUR IMAGES. This makes black completely transparent.
   image.set_colorkey((0,0,0))
   return image
 
-def loadImages(path: str,) -> list[pygame.Surface]:
+# goes through all files in a folder and loads every image (using load image ^^)
+def loadImages(path):
   images = []
-  # what this does is go through all the files inside of some folder. 
+  # goes through all the files in the folder (sorted is there to support more operating systems) 
   for imgName in sorted(os.listdir(basePath + path)):
-    # combine the folder name and / and then the name to get the correct path
+    # combine the folder name + / + the name to get the correct path
     images.append(loadImage(path + '/' + imgName))
   return images 

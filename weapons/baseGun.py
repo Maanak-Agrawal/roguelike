@@ -2,7 +2,7 @@ from funcs import *
 import pygame
 import math
 
-
+# NEEDS REFACTORING. TO MUCH PLAYER (specific) SUPPORT, NOT ENOUGH GENERAL SUPPORT
 
 class BaseGun:
   def __init__(self, game, img, entity, power, projectileManager, shootCD=5, speed=6):
@@ -47,11 +47,19 @@ class BaseGun:
   def getImage(self,):
     # get our image
     image = self.image
+
     if self.entity.type == 'player':
+      # image = rotateImage(image, self.pos, list(pygame.mouse.get_pos()), self.game.display, self.game.scroll, False)
       pos = list(pygame.mouse.get_pos())
       pos[0] -= self.game.display.get_width() / 2
       pos[1] -= self.game.display.get_height() / 2
-      angle = ((getAngle((self.pos[0]-self.game.scroll[0], self.pos[1]-self.game.scroll[1]), pos) * -180) / math.pi) 
+      # angle = ((getAngle((self.pos[0]-self.game.scroll[0], self.pos[1]-self.game.scroll[1]), pos) * -180) / math.pi) 
+
+      angle = getAngle((self.pos[0]-self.game.scroll[0], self.pos[1]-self.game.scroll[1]), pos)
+      angle *= 1 if angle < 0 else math.pi // -2
+
+      angle = radianToDegree(angle)
+
       image = pygame.transform.rotate(image, angle)
       image.convert_alpha()
 

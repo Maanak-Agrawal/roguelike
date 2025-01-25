@@ -4,13 +4,14 @@ from funcs import *
 from entities.physicsEntity import PhysicsEntity
 
 class BaseEnemy(PhysicsEntity):
-
-  def __init__(self, game, pos, size, sprite, entityType, collision, tileSize, detectionRadius, speed, chasingSteps, movementPauseLength):
+  def __init__(self, game, pos, size, sprite, entityType, collision, tileSize, detectionRadius, speed, chasingSteps, movementPauseLength, health):
     super().__init__(game, pos, size, sprite, entityType)
 
 
     self.detectionRadius = detectionRadius * tileSize
     self.speed = speed
+
+    self.health = health
 
     # how long the enemy will chase the player for
     self.chasingSteps = chasingSteps
@@ -20,7 +21,8 @@ class BaseEnemy(PhysicsEntity):
     self.movementCD = 0
 
     self.collision = collision
-
+    
+    self.startPos = pos
     self.targetPos = None
 
     # will basically control behavior. Idle is walking around, chasing is moving to targetPos. (easy to add more)
@@ -53,7 +55,7 @@ class BaseEnemy(PhysicsEntity):
 
   def getVelocity(self):
     if self.movementCD == 0 and self.remainingSteps > 0:
-      angle = math.atan2(self.targetPos[1] - self.pos[1], self.targetPos[0] - self.pos[0])
+      angle = getAngle(self.pos, self.targetPos)
       vel = (math.cos(angle), math.sin(angle))
 
       vel = (
@@ -98,12 +100,13 @@ class BaseEnemy(PhysicsEntity):
         self.action = 'chase'
 
   def patrol(self,):
-    # thats really all the idle function does currently.
+    # patrol around our starting position
     if self.remainingSteps == 0:
-      self.targetPos = ((self.pos[0] + random.randint(-32, 32), self.pos[1] + random.randint(-32, 32)))
+      self.targetPos = ((self.startPos[0] + random.randint(-32, 32), self.startPos[1] + random.randint(-32, 32)))
       self.setRemainingSteps(int(getDistance(self.pos, self.targetPos)) // 2)
 
   def aware(self,):
+    # move around very little
     if self.remainingSteps == 0:
       self.targetPos = ((self.pos[0] + random.randint(-16, 16), self.pos[1] + random.randint(-8, 8)))
       self.setRemainingSteps(int(getDistance(self.pos, self.targetPos)) // 2)

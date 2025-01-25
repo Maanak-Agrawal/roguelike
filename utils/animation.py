@@ -3,20 +3,20 @@ from funcs import *
 
 class Animation():
   def __init__(self, frames, frameDuration=5, loopAnim=True, paused=False, pauseFrame=0, pauseDuration=5,):
-    # quick explanation. frametimer / frameDuration is the current image we will see.
-
+    # quick explanation. frameTimer / frameDuration is the current image we will see.
     self.lastUpdateTime = pygame.time.get_ticks()
-    self.frameTimer = 0
+    self.frameTimer = 0 # will cycle through the frames Remember: ^^^
     self.frames = frames
-    self.frameDuration = frameDuration
+    self.frameDuration = frameDuration # how long we want each frame to stay on screen
     self.loop = loopAnim
     
+    # will only be used when loop = false
     self.done = False
 
     # pause specific attributes
     self.paused = paused
     self.pauseFrame = pauseFrame
-    self.puseDuration = pauseDuration
+    self.pauseDuration = pauseDuration
     self.unPauseTimer = 0
 
   def update(self,):
@@ -24,7 +24,7 @@ class Animation():
       # check if the pause is done
       if self.unPauseTimer <= 0:
         self.paused = not self.paused
-        self.unPauseTimer = self.puseDuration
+        self.unPauseTimer = self.pauseDuration
       else:
         # decrament
         self.unPauseTimer -= 1

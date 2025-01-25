@@ -4,23 +4,16 @@ from funcs import *
 from tileStuff.tile import Tile
 import random
 
-# create premature tiles (not gonna make sense)
-# Walker updates - Check if that position is in tiles already. A) No create tile. B) Create tile
-# these tiles will be randomized (trap floor or wall) - random.random < 75 -> floor
+# mini todo - 1) randomize tile types. 2) create art PLEASE
 
-# fix shape (main worry)
-
-# after we are done (exit while loop)
-# Go through all of the tile
-# Make walls on borders to start
-
-# after we are done with that (autotiling) - on hold, will continue once we have art and some trap ideas
 
 class LabyrinthCreator():
   def __init__(self, game, physicsTiles, ):
     self.game = game
+    # the points that the walkers will move towards (mostly)
     self.goalPoints = self.generatePoints()
     self.walkers = []
+    # all the tiles made by the walkers
     self.tiles = {}
 
     self.generate(physicsTiles,)
@@ -54,6 +47,7 @@ class LabyrinthCreator():
 
   # this will get a random assortment of tiles (it wont look good here)
   def generate(self, physicsTiles, ):
+    # further organize walkers into the different goal points
     walkerDict = {
       self.goalPoints[0]: [],
       self.goalPoints[1]: [],
@@ -61,11 +55,13 @@ class LabyrinthCreator():
       self.goalPoints[3]: [],
     }
 
+    # all the points that one or more walkers have reached
     reachedPoints = []
 
+    # used to control how long the walkers will move
     create = True
     # the greater this is the less 'tunnels' youll see. Itll be more blocky and complete
-    # I like 20-40 tho (its complete in the center with sections off the sides)
+    # I like 20-40 tho (its complete in the center with sections off the sides) (dont go above ~500)
     WALKER_LIMIT = 30
     WALKER_STEP_LIMIT = 100
 
@@ -73,6 +69,7 @@ class LabyrinthCreator():
     tileDimension = (3, 2)
 
     while create:
+      # make sure that all the goal points have at least 1 walker attatched to them (should only trigger once)
       for key in walkerDict:
         if len(walkerDict[key]) == 0 and key not in reachedPoints:
           # create a walker with no step limit to go to that point
@@ -81,20 +78,23 @@ class LabyrinthCreator():
           walkerDict[key].append(w)
           self.walkers.append(w)
 
-      # now check if we hvae reached all the points yet
+      # now check if all goal points have been reached
       if len(reachedPoints) == len(self.goalPoints):
         break
 
       # Update the walkers
       for walker in self.walkers.copy():
+        # since we modify the list from within the loop, this is to help avoid errors
         if walker not in self.walkers:
           continue
-        # first update, and if walker moves in the wrong direction, duplicate
+        # first update, and if walker moves in the wrong direction, make a new walker with a different goal point (to help interconnect the points)
         if walker.update() and len(self.walkers) < WALKER_LIMIT:
+          # pick a random goal point
           goal = random.choice(self.goalPoints)
           while goal in reachedPoints and goal == walker.goalPos:
             goal = random.choice(self.goalPoints)
 
+          # create & add the walker to the dictionary and the list
           w = Walker(walker.pos, goal, limitSteps=True)
           walkerDict[goal].append(w)
           self.walkers.append(w)
@@ -103,55 +103,48 @@ class LabyrinthCreator():
         # creating tiles:
         for x in range(tileDimension[0]):
           pos = (walker.pos[0] + x, walker.pos[1])
+          # only create new tiles - do not override old tiles.
           if pos not in self.tiles:
             t = (Tile(self.game, pos, self.game.assets['baseTile'], 'floor', physicsTiles))
             self.tiles[pos] = t
-
 
         for y in range(tileDimension[1]):
           pos = (walker.pos[0], walker.pos[1] + y)
+          # only create new tiles - do not override old tiles.
           if pos not in self.tiles:
             t = (Tile(self.game, pos, self.game.assets['baseTile'], 'floor', physicsTiles))
             self.tiles[pos] = t
 
 
-        # now check if walker is at its Goal Position
+        # now check if walker is at its goal position (second condition there to ensure no repeats, would error out)
         if walker.atGoalPoint() and walker.goalPos not in reachedPoints:
           # delete the walkers that have the same goal position
           for walker2 in self.walkers:
             if walker2 in walkerDict[walker.goalPos]:
               self.walkers.remove(walker2)
-
+          # delete the list of walkers with the same goal
           walkerDict[walker.goalPos].clear()
+          # add the point to the reached ones.
           reachedPoints.append(walker.goalPos)
           continue
-
+        
+        # checks if we are actually done creating.
         if len(reachedPoints) == len(self.goalPoints):
           create = False
           break
 
-        # this is a useful print (the glitch happens a lot)
-        # if walker not in walkerDict[walker.goalPos]:
-        #   print(f'PROBLEM (after checking if we are at the goal position)\nWALKER: {walker.pos} Goal: {walker.goalPos} NOT IN {walkerDict[walker.goalPos]}')
-        #   print('ALL WALKERS (in ^ list)')
-        #   for w in walkerDict[walker.goalPos]:
-        #     print(w.pos)
-        #   print(f'LOOK FOR {walker.pos}\n\n\n\n')
-
-        #   print(f'WALKER IN BIG LIST: {walker in self.walkers}')
-
-        # SO THE ISSUE IS THAT THE DICTIONARY DOESNT CONTAIN THE WALKER FOR SOME REASON
+        # delete the walker if it has moved enough
         if walker.stepsTaken >= WALKER_STEP_LIMIT:
           # remove the walker
           if walker in walkerDict[walker.goalPos]:
-            walkerDict[walker.goalPos].remove(walker) # <-- Issue
+            walkerDict[walker.goalPos].remove(walker)
           self.walkers.remove(walker)
 
-  # this will go through the random assortment of tiles and make them follow rules
+  # this will go through the random assortment of tiles and make them follow (pre-determined) rules
   def autotile(self, physicsTiles):
     # start with defining the rules for having walls (on the borders)
     # will have an assortment of offsets
-    # checks if theres a tile at that offset (on each tile) and if there isnt one at any of them a wall
+    # checks if theres a tile at that offset (on each tile) and if there isnt one at any of them make a wall
     wallRules = ((1, 0), (-1, 0), (0, 1), (0, -1))
     for loc in self.tiles:
       tile = self.tiles[loc]
@@ -161,4 +154,5 @@ class LabyrinthCreator():
           tile.changeType('wall', physicsTiles)
           break
         else:
+          # create a floor for now, traps will be a bit more complex (THIS WILL PROBABLY REMOVED WHEN FURTHER DEVELOPED)
           tile.changeType('floor', physicsTiles)

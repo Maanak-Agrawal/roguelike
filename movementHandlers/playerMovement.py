@@ -1,13 +1,14 @@
 from funcs import *
-# TYLER PLEASE REVIEW THIS!!! IVE NEVER MADE ONE OF THESE SO ITS PROBABLY BAD
 
+# specialized movement for players. This can further be expanded to support multiple players (each having there own movement keys and movement speeds)
 class PlayerMovementHandler():
   # static variable
   keyAxis = {
     'x': ['a', 'd', 'left', 'right'],
     'y': ['w', 's', 'up', 'down'],
   }
-
+    
+  # this defines the speed that each key corresponds to
   keyData = {
       'w': -2,
       's': 2,
@@ -36,6 +37,7 @@ class PlayerMovementHandler():
 
     # GIVE IT A SECOND ITLL MAKE SENSE
     self.lengthQueue = 0
+    # initalize them as false since they arent included in the queue just yet.
     self.order = {
       'w': False,
       's': False,
@@ -50,6 +52,7 @@ class PlayerMovementHandler():
     }
 
 
+  # incrament length and then use that number as the position in the queue
   def addKeyPressed(self, key):
     if key in self.movementKeys:
       self.movementKeys[key] = True
@@ -57,6 +60,7 @@ class PlayerMovementHandler():
       self.lengthQueue += 1
       self.order[key] = self.lengthQueue
 
+  # decrament length and all positions in the queue greater than the new length
   def releaseKey(self, key):
     if key in self.movementKeys:
       self.movementKeys[key] = False
@@ -68,7 +72,7 @@ class PlayerMovementHandler():
           self.order[key2] -= 1
 
   def getMovement(self,):
-    # idea is to
+    # idea is to get the keys with highest priority and then set our speed to the corresponding data
     highestPriority = [None, None]
     curKey = [None, None]
 

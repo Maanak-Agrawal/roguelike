@@ -36,7 +36,7 @@ class ShaderProgram():
     tex.write(surf.get_view('1'))
     return tex
 
-  # biggest parameter list our whole game will get.
+  # biggest parameter list our whole game will get
   def renderScreen(self, image, grayscale, blur, tints,):
     self.time += 0
 
