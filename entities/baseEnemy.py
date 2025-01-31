@@ -30,7 +30,7 @@ class BaseEnemy(PhysicsEntity):
 
   def hasLineOfSight(self, pos, tilemap):
     # this acts as accuracy. The higher it is the more accurate (but will take significantly longer)
-    RAYCAST_STEPS = 6000
+    RAYCAST_STEPS = 300
     raycastVelocity = [(pos[0] - self.pos[0]) / RAYCAST_STEPS, (pos[1] - self.pos[1]) / RAYCAST_STEPS]
 
     pos = [self.pos[0], self.pos[1]]

@@ -11,7 +11,7 @@ basePath = '/Users/aggar/OneDrive/Desktop/maanak/VS Code folder/Trio roguelike p
 
 def loadImage(path):
   # convert helps optimize some stuff behind the hood. We wont see it in effect much (speeds game up by roughly 20x)
-  image = pygame.image.load(basePath + path).convert_alpha()
+  image = pygame.image.load(basePath + path).convert()
   # WE CANT HAVE ANY PURE BLACK IN OUR IMAGES. This makes black completely transparent.
   image.set_colorkey((0,0,0))
   return image

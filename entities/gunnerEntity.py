@@ -7,13 +7,13 @@ from weapons.baseGun import BaseGun
 
 # literally just physicsEntity but with a gun updating and rendering
 class GunnerEntity(PhysicsEntity):
-  def __init__(self, game, pos, entitySize, entitySprite, entityType, gunSprite, projectileManager):
+  def __init__(self, game, pos, entitySize, entitySprite, entityType, gunImage, shootCD, gunManager, projectileManager, projectileImage, projectilePower , projectileSpeed, projectileCollision):
     super().__init__(game, pos, entitySize, entitySprite, entityType)
-    self.gun = BaseGun(game, gunSprite, self, 3, projectileManager)
+    self.gun = BaseGun(game, self, gunImage, shootCD, gunManager, projectileManager, projectileImage, projectilePower, projectileSpeed, projectileCollision)
   
-  def update(self, tilemap, movement=(0,0),  displayWidth=(360), collision=True,):
+  def update(self, tilemap, movement=(0,0), targetPos=None, collision=True,):
     super().update(tilemap,movement, collision, )
-    self.gun.update(displayWidth)
+    self.gun.update(targetPos)
   
   def render(self,):
     self.gun.render()

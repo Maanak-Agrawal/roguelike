@@ -1,22 +1,28 @@
 ✔️
 ❌
 
-QUICK PIVOT
-1) make the enemies use states. e.g. 'idle' 'aware' 'chasing' 'attack'
-  a) do this correctly this time. TYLER PLEASE HELP MEH WITH THIS
+Base enemy ✔️ (mostly)
 
-have enemies raycast towards the player (the raycast will be the enemies detection distance) ✔️
-  if they can see the player: 
-    1) Set # of steps ✔️
-      a) Move towards point in a radius of the player (for unpredictability) ✔️
-      b) decrament steps ✔️
-      c) if steps = 0 ✔️
-        i) stop. Raycast again. If we still see the player, change the point we follow and go back to the beggining ✔️
-  if they dont see the player:
-    1) move around (patrol)
-    2) stand still (idle)
+1) refactor the base gun class.
+  a) add crosshair to make it work
+    i) requires a lot of other things to function, including UI
+    ii) talk to tyler about what the ui should look like
+      1. Hearts and sprites
+      2. Bars (like rpg's)
+2) optimize the whole game
+  a) use pygame.fblit for particle rendering
+3) add traps to the procedural generation
 
-Additional behaviors:
+
+thinking:
+crosshair needs to be stored in global (game) space, not in screen space
+we can render using the same formulas (game space - scroll)
+we can just get the mouse position, this is the goal position (of the formula above), so we can inverse the formula and get game space
+so game space = mouse pos + scroll (in theory)
+
+
+IF you dont know what to do, extend the enemies, with a SmartEnemy class
+Additional behaviors: (for smarter enemies)
   1) Moving to cover
     a) if the enemies health is a bit low. Change the follow point to be behind cover and always move to it.
       i) once we get there stop and rest (slowly regen health)

@@ -1,7 +1,6 @@
-import pygame
+import pygame, math
 from particles.particle import BaseParticle, GlowingParticle
 from funcs import *
-import math
 
 
 class ParticleManager:
@@ -38,14 +37,14 @@ class ParticleManager:
     return self.createSurf(color, timer, outline, glowColor=glowColor)
 
   def createSurf(self, color, timer, outline, glowColor=None):
-    surf = pygame.Surface((timer * 2 * math.pi, timer * 2 * math.pi))
+    surf = pygame.Surface((timer * 2, timer * 2), pygame.SRCALPHA)
     if not outline:
       pygame.draw.circle(surf, color, (int(surf.get_width() // 2), int(surf.get_height() // 2)), int(timer))
     else:
       pygame.draw.circle(surf, color, (int(surf.get_width() // 2), int(surf.get_height() // 2)), int(timer), 1)
 
-    if glowColor != None:
-      surf2 = pygame.Surface(((timer * 2 * math.pi) * 2, (timer * 2 * math.pi) * 2))
+    if glowColor:
+      surf2 = pygame.Surface((timer * 4, timer * 4), pygame.SRCALPHA)
       pygame.draw.circle(surf2, glowColor, (int(surf2.get_width() // 2), int(surf2.get_height() // 2)), int(timer * 2))
       surf2.set_colorkey((0,0,0))
       surf2.convert_alpha()
@@ -53,7 +52,7 @@ class ParticleManager:
     surf.set_colorkey((0,0,0))
     surf.convert_alpha()
 
-    if glowColor != None:
+    if glowColor:
       self.addParticleSurface((surf, surf2), color, timer, outline)
       return (surf, surf2)
     else:
@@ -61,14 +60,17 @@ class ParticleManager:
       return surf
 
   def addParticle(self, angle, pos, speed, collision, color, timer, outlined, depth=0):
-    self.particles.append(BaseParticle(self.game, angle, pos, speed, collision, self, color, timer, outlined, depth))
+    if len(self.particles) < 300:
+      self.particles.append(BaseParticle(self.game, angle, pos, speed, collision, self, color, timer, outlined, depth))
 
   def addGlowingParticle(self, angle, pos, speed, collision, color, timer, outlined, depth=0, glowColor=(25, 25, 60)):
-    self.particles.append(GlowingParticle(self.game, angle, pos, speed, collision, self, color, timer, outlined, glowColor, depth))
+    if len(self.particles) < 300:
+      self.particles.append(GlowingParticle(self.game, angle, pos, speed, collision, self, color, timer, outlined, glowColor, depth))
 
-  def update(self, tilemap):
+  def update(self, tilemap,):
     for particle in self.particles.copy():
       particle.render()
+
       if particle.update(tilemap,):
         if particle.depth < 5:
           # create 2 smaller particles that go away from the tile
@@ -78,6 +80,7 @@ class ParticleManager:
           if particle.type == 'normal':
             self.addParticle(angle * 0.5, particle.pos,  speed, particle.collision, particle.color, particle.timer * random.random() * 1.25, particle.outlined, particle.depth + 1)
             self.addParticle(angle * 1.5, particle.pos, speed, particle.collision, particle.color, particle.timer * random.random() * 1.25, particle.outlined, particle.depth + 1)
+
           elif particle.type == 'glowing':
             color = (int(particle.color[0] // 1.25), int(particle.color[1] // 1.25), int(particle.color[2] // 1.25),)
             glowColor = (int(particle.glowColor[0] // 1.25), int(particle.glowColor[1] // 1.25), int(particle.glowColor[2] // 1.25),)
@@ -88,5 +91,4 @@ class ParticleManager:
 
       elif particle.timer <= 0:
         self.particles.remove(particle)
-
 

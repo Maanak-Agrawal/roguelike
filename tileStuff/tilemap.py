@@ -1,5 +1,4 @@
 from funcs import *
-
 from proceduralGen.labyrinthCreator import LabyrinthCreator
 
 
@@ -70,6 +69,6 @@ class TileMap:
           if pos in self.tiles: # checks for the tile, adds it to the list and renders it
             tile = self.tiles[pos]
             l.append(tile)
-            tile.render(self.tileSize, )
+            tile.render(self.tileSize,)
 
-      self.cachedScreenTiles[offset] = l # stores the list in the cache
+      self.cachedScreenTiles[offset] = l # stores the list in the cache  

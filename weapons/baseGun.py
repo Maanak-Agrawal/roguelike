@@ -1,73 +1,73 @@
 from funcs import *
-import pygame
-import math
+# what guns need:
+# ability to create projectiles, aim at something, and draw itself
+# requirements: position, entity to follow, position to shoot something at, angle to 'aim' (rotate) at, angle to shoot at
 
-# NEEDS REFACTORING. TO MUCH PLAYER (specific) SUPPORT, NOT ENOUGH GENERAL SUPPORT
+# other things: enchants, status effects, power modifications, speed modifications,
 
 class BaseGun:
-  def __init__(self, game, img, entity, power, projectileManager, shootCD=5, speed=6):
-    self.game = game
-    self.projectilePower = power
-    self.shootCD = shootCD
-    self.projectileSpeed = speed
-
-    self.image = img
-
-    # this is the entity that the gun belongs to
-    self.entity = entity
-    self.pos = [entity.pos[0], entity.pos[1]]
-
+  def __init__(self, game, entity, image, shootCD, gunManager, projectileManager, projectileImage, projectilePower, projectileSpeed, projectileCollision,):
+    # all the stuff needed for projectiles
     self.projectileManager = projectileManager
+    self.projectilePower = projectilePower
+    self.projectileSpeed = projectileSpeed
+    self.projectileImage = projectileImage
+    self.projectileCollision = projectileCollision
 
-  def getRenderPos(self, image):
-    return ((self.pos[0] - image.get_width() // 2), self.pos[1] - image.get_height() // 2)
+    # used for getting images (rotated)
+    self.baseImage = image
+    self.manager = gunManager
+    self.rotateAngle = 180 # defualts to 180, this can be converted to radians to get the angle to shoot stuff at.
 
-  def shoot(self, targetPos):
-    if self.shootCD <= 0:
-      pos = self.getRenderPos(self.getImage())
-      angle = getAngle((pos[0] - self.game.scroll[0], pos[1] - self.game.scroll[1]), targetPos)
-      self.projectileManager.addProjectile(angle, self.projectileSpeed, pos, True, self.projectilePower, self.game.assets['baseProjectile'])
-      self.shootCD = 5
+    # used for shooting, and movement
+    self.entity = entity
+    self.pos = entity.pos.copy()
+    self.shootCD = shootCD
+    self.game = game
 
-  def update(self, displayWidth=360,):
-    # will smoothly move the gun to the player
-    mousePos = pygame.mouse.get_pos()
-    if mousePos[0] > displayWidth:
-      flip = 1
-    else:
-      flip = -1
-    
-    offset = 12* flip
+  # the offset is how far the gun will be from the entity
+  def update(self, targetPos=None, offset=10):
+    if targetPos != None:
+      self.changeRotation(targetPos)
 
-    self.pos[0] += (self.entity.getRect().centerx - self.pos[0] + offset) / 4
-    self.pos[1] += (self.entity.getRect().y - self.pos[1]) / 4
+    # we need to use our rotation angle to determine which side of the entity we will be on, if its < 180 then we should be on the right, > 180 left
+    offset = offset if abs(self.rotateAngle) < 90 else -offset
 
-    self.shootCD = max(0, self.shootCD - 1)
+    # move smoothly to our 'new' position (entities pos + offset)
+    SMOOTHNESS = 4
+    self.pos[0] += (self.entity.getRect().centerx - self.pos[0] + offset) / SMOOTHNESS
+    self.pos[1] += (self.entity.pos[1] - self.pos[1]) / SMOOTHNESS
+
+    # decrement shootCD if needed
+    if self.shootCD > 0:
+      self.shootCD -= 1
+
+  def shoot(self, targetPos, gameScroll):
+    self.changeRotation(targetPos)
+    a = degreeToRadian(self.rotateAngle)
+    img = self.getImage()
+    # now we can shoot to this position
+    renderPos = self.getRenderPos(gameScroll)
+    self.projectileManager.addProjectile(a, self.projectileSpeed, [self.pos[0] - img.get_width() // 2, self.pos[1] - img.get_height() // 2], self.projectileCollision, self.projectilePower, self.projectileImage)
+
+  def changeRotation(self, targetPos):
+    a = radianToDegree(getAngle(self.pos, targetPos))
+    if a != self.rotateAngle:
+      # add code to set our rotate angle
+      self.rotateAngle = a
+
+  # will return a position with the scroll applied, when actually calling render, you dont apply scroll yet
+  def getRenderPos(self, gameScroll):
+    # we will render from the center of this
+    img = self.getImage()
+    pos = ((self.pos[0] - img.get_width() // 2) - gameScroll[0], (self.pos[1] - img.get_height() // 2) - gameScroll[1])
+  
+    return pos
 
   def getImage(self,):
-    # get our image
-    image = self.image
+    # get the image from manager
+    return self.manager.getCachedSurf(self.baseImage , self.rotateAngle)
 
-    if self.entity.type == 'player':
-      # image = rotateImage(image, self.pos, list(pygame.mouse.get_pos()), self.game.display, self.game.scroll, False)
-      pos = list(pygame.mouse.get_pos())
-      pos[0] -= self.game.display.get_width() / 2
-      pos[1] -= self.game.display.get_height() / 2
-      # angle = ((getAngle((self.pos[0]-self.game.scroll[0], self.pos[1]-self.game.scroll[1]), pos) * -180) / math.pi) 
-
-      angle = getAngle((self.pos[0]-self.game.scroll[0], self.pos[1]-self.game.scroll[1]), pos)
-      angle *= 1 if angle < 0 else math.pi // -2
-
-      angle = radianToDegree(angle)
-
-      image = pygame.transform.rotate(image, angle)
-      image.convert_alpha()
-
-    return image
-
-  def render(self):
-    image = self.getImage()
-    self.game.renderNormalSprite(image, self.getRenderPos(image),)
-
-
-
+  def render(self,):
+    img = self.getImage()
+    self.game.renderNormalSprite(img, ((self.pos[0] - img.get_width() // 2), (self.pos[1] - img.get_height() // 2)))

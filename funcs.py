@@ -25,10 +25,10 @@ def reflectedAngle(incomingAngle, normalAngle):
   return reflected
 
 def radianToDegree(radian):
-  return abs((radian * -180) / math.pi)
+  return radian * -180 / math.pi
 
 def degreeToRadian(angle):
-  return (angle / -180) * math.pi
+  return angle / -180 * math.pi
 
 # take out the image from the surface, and give us the image
 def clipSurfaceFromSurface(surf, pos, size):
