@@ -15,6 +15,9 @@ class AngleMovement():
     # helps support some cool physics (like reflections)
     self.collideNormal = [0,0]
 
+  def getRenderPos(self,):
+    return self.pos
+
 
   def update(self, tilemap, ):
     # move by velocity
@@ -23,10 +26,11 @@ class AngleMovement():
 
     # check for collisions
     if self.collision:
-      for tile in tilemap.physicsTilesAround(self.pos,):
+      pos = self.getRenderPos()
+      for tile in tilemap.physicsTilesAround(pos):
         tileRect = tile.getRect(tilemap.tileSize)
         # check if the rectangle collides with a point (big optimization when compared to rect to rect collision)
-        if tileRect.collidepoint(self.pos):
+        if tileRect.collidepoint(pos):
           if self.velocity[0] < 0:
             self.collideNormal[0] = 1       # we move to the left and collide to the right
           elif self.velocity[0] > 0:

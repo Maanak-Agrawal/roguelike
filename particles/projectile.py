@@ -9,6 +9,11 @@ class Projectile(AngleMovement):
     self.manager = manager
     self.timer = timer
 
+  def getRenderPos(self):
+    surf = self.manager.getCachedSurface(self.image, radianToDegree(self.angle))
+    return (int(self.pos[0] + surf.get_width() // 2), int(self.pos[1] + surf.get_height() // 2))
+
+
   def update(self, tilemap, ):
     self.timer -= 0.1
     return super().update(tilemap, )

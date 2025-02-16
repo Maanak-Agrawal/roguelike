@@ -64,7 +64,7 @@ class ParticleManager:
       self.particles.append(BaseParticle(self.game, angle, pos, speed, collision, self, color, timer, outlined, depth))
 
   def addGlowingParticle(self, angle, pos, speed, collision, color, timer, outlined, depth=0, glowColor=(25, 25, 60)):
-    if len(self.particles) < 300:
+    if len(self.particles) < 100000:
       self.particles.append(GlowingParticle(self.game, angle, pos, speed, collision, self, color, timer, outlined, glowColor, depth))
 
   def update(self, tilemap,):

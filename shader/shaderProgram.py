@@ -1,21 +1,33 @@
-# this is the class that will control shaders. I have the least understanding of this out of everything
 import pygame
 import moderngl
-import time
 from array import array
-
-from shader.fragment.fragment import fragmentShader
-from shader.vertex.vertex import vertexShader
 
 class ShaderProgram():
   def __init__(self, game):
     self.game = game
     self.ctx = moderngl.create_context()
+    fragmentShader, vertexShader = self.loadShaders()
     self.program = self.ctx.program(vertex_shader=vertexShader, fragment_shader=fragmentShader)
     self.quadBuffer = self.createQuadBuffer()
     self.renderObject = self.ctx.vertex_array(self.program, [(self.quadBuffer, '2f 2f', 'vert', 'texcoord')])
 
     self.time = 0.0
+
+
+    self.availableShaders = {
+      'entity': {
+        'redTint'
+      }
+    }
+
+  def loadShaders(self,):
+    path = 'c:/Users/aggar/OneDrive/Desktop/maanak/VS Code folder/Trio roguelike project/shader'
+    with open(path + '/fragment.glsl', 'r') as file:
+      fragment = file.read()
+    with open(path + '/vertex.glsl', 'r') as file:
+      vertex = file.read()
+
+    return fragment, vertex
 
   def createQuadBuffer(self,):
     quadBuffer = self.ctx.buffer(data=array('f', [

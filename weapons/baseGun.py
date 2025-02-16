@@ -23,6 +23,8 @@ class BaseGun:
     self.entity = entity
     self.pos = entity.pos.copy()
     self.shootCD = shootCD
+    self.curShootCD = 0
+
     self.game = game
 
   # the offset is how far the gun will be from the entity
@@ -39,16 +41,16 @@ class BaseGun:
     self.pos[1] += (self.entity.pos[1] - self.pos[1]) / SMOOTHNESS
 
     # decrement shootCD if needed
-    if self.shootCD > 0:
-      self.shootCD -= 1
+    if self.curShootCD > 0:
+      self.curShootCD -= 1
 
-  def shoot(self, targetPos, gameScroll):
+  def shoot(self, targetPos,):
     self.changeRotation(targetPos)
-    a = degreeToRadian(self.rotateAngle)
-    img = self.getImage()
-    # now we can shoot to this position
-    renderPos = self.getRenderPos(gameScroll)
-    self.projectileManager.addProjectile(a, self.projectileSpeed, [self.pos[0] - img.get_width() // 2, self.pos[1] - img.get_height() // 2], self.projectileCollision, self.projectilePower, self.projectileImage)
+    if self.curShootCD <= 0:
+      self.curShootCD = self.shootCD
+      a = degreeToRadian(self.rotateAngle)
+      img = self.getImage()
+      self.projectileManager.addProjectile(a, self.projectileSpeed, [self.pos[0] - img.get_width() // 2, self.pos[1] - img.get_height() // 2], self.projectileCollision, self.projectilePower, self.projectileImage)
 
   def changeRotation(self, targetPos):
     a = radianToDegree(getAngle(self.pos, targetPos))

@@ -1,4 +1,3 @@
-// define version being used
 # version 330 core
 
 // uniforms are kinda like paramaters
@@ -16,8 +15,9 @@ vec3 applyGrayscale(vec3 color){
   return vec3((color.r + color.g + color.b) / 3);
 }
 
-vec3 flash(vec3 currentColor, vec3 flashColor){
-  return mix(currentColor, flashColor, flashIntensity);
+vec3 flashEffect(vec3 color){
+  const vec3 white = vec3(1.0);
+  return mix(color, white, flashIntensity);
 }
 
 vec3 blurImage(){
@@ -72,7 +72,7 @@ void main(){
   if (tints.b){
     color = tintColor(color, 2);
   }
-  color = flash(color, vec3(1.0));
+  color = flashEffect(color);
   // 1.0 is called the homogenous number
   fColor = vec4(color.rgb, 1.0);
 }

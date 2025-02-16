@@ -5,7 +5,7 @@ import pygame
 # this will change a lot as the game ages
 class Player(GunnerEntity):
   def __init__(self, game, pos, entitySize, entitySprite, gunImage, gunManager, projectileManager):
-    super().__init__(game, pos, entitySize, entitySprite, 'player', gunImage, 4, gunManager, projectileManager, game.assets['baseProjectile'], 1, 2, True)
+    super().__init__(game, pos, entitySize, entitySprite, 'player', gunImage, 10, gunManager, projectileManager, game.assets['baseProjectile'], 1, 2, True)
     self.shooting = False
     self.movementHandler = PlayerMovementHandler(self.game)
 
@@ -16,13 +16,13 @@ class Player(GunnerEntity):
     self.movementHandler.releaseKey(key)
 
   # shoots our gun towards the mouse
-  def shoot(self, crosshairPos, offset):
-    self.gun.shoot(crosshairPos, offset)
+  def shoot(self, crosshairPos, ):
+    self.gun.shoot(crosshairPos,)
   
   # calls GunnerEntity update and shoots if we should be
-  def update(self, tilemap, offset, crosshairPos, collision=True,):
+  def update(self, tilemap, crosshairPos, collision=True,):
     if self.shooting:
-      self.shoot(crosshairPos, offset)
+      self.shoot(crosshairPos)
     super().update(tilemap, self.movementHandler.getMovement(), crosshairPos,collision)
 
   # renders the gun and then the player. BUT using a shadedSprite render, not a normalSprite render

@@ -4,11 +4,11 @@ from funcs import *
 from entities.physicsEntity import PhysicsEntity
 
 class BaseEnemy(PhysicsEntity):
-  def __init__(self, game, pos, size, sprite, entityType, collision, tileSize, detectionRadius, speed, chasingSteps, movementPauseLength, health):
+  # long parameter list, kinda a pain but its whatever
+  def __init__(self, game, pos, size, sprite, entityType, collision, detectionRadius, speed, chasingSteps, movementPauseLength, health):
     super().__init__(game, pos, size, sprite, entityType)
 
-
-    self.detectionRadius = detectionRadius * tileSize
+    self.detectionRadius = detectionRadius
     self.speed = speed
 
     self.health = health
@@ -25,7 +25,7 @@ class BaseEnemy(PhysicsEntity):
     self.startPos = pos
     self.targetPos = None
 
-    # will basically control behavior. Idle is walking around, chasing is moving to targetPos. (easy to add more)
+    # will basically control behavior. patrol is walking around, chasing is moving to targetPos. (easy to add more)
     self.action = 'patrol'
 
   def hasLineOfSight(self, pos, tilemap):
@@ -74,7 +74,7 @@ class BaseEnemy(PhysicsEntity):
 
     return (0, 0)
 
-  def update(self, tilemap, player):
+  def update(self, tilemap, player, projectiles):
     self.determineAction(player, tilemap)
     if self.action == 'patrol':
       self.patrol()
@@ -84,9 +84,30 @@ class BaseEnemy(PhysicsEntity):
       self.chase(player)
 
     movement = self.getVelocity()
+    # we have all of our enemy based movement, now we need some stuff for our gun based movement
+    # we can aim straight forwards (when patrol), in the players direction (when aware) and directly at the player (when chase)
+    
 
+    self.checkProjectileDamage(projectiles)
     super().update(tilemap, movement, self.collisions)
 
+  def render(self,):
+    # self.gun.render()
+    img = pygame.transform.flip(self.sprite, self.flip, False)
+    self.game.renderShadedSprite(img, self.pos)
+
+  def checkProjectileDamage(self, projectiles):
+    collidingProjectiles = []
+
+    enemyRect = self.getRect()
+    for projectile in projectiles:
+      if enemyRect.collidepoint(projectile.getRenderPos()):
+      # stores all the projectiles that actually collide with the enemy (so we can tell the projectileManager to remove them later)
+        collidingProjectiles.append(projectile)
+        self.health -= projectile.power
+        if self.health <= 0:
+          print('enemy dead ' + str(self.health))
+    
   def setRemainingSteps(self, steps):
     if self.remainingSteps == 0:
       self.remainingSteps = steps
