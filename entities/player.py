@@ -1,29 +1,34 @@
-from entities.gunnerEntity import GunnerEntity
+from entities.physicsEntity import PhysicsEntity
 from movementHandlers.playerMovement import PlayerMovementHandler
 import pygame
 
 # this will change a lot as the game ages
-class Player(GunnerEntity):
-  def __init__(self, game, pos, entitySize, entitySprite, gunImage, gunManager, projectileManager):
-    super().__init__(game, pos, entitySize, entitySprite, 'player', gunImage, 10, gunManager, projectileManager, game.assets['baseProjectile'], 1, 2, True)
+class Player(PhysicsEntity):
+  def __init__(self, game, pos, entitySize, entitySprite, gun):
+    super().__init__(game, pos, entitySize, entitySprite, 'player',)
+    self.gun = gun
+    self.gun.setEntity(self)
     self.shooting = False
     self.movementHandler = PlayerMovementHandler(self.game)
+    self.health = 50
 
   # these are used for movement stuff (look at the handler for the actual code)
   def addKeyPressed(self, key):
     self.movementHandler.addKeyPressed(key)
+
   def releaseKey(self, key):
     self.movementHandler.releaseKey(key)
 
   # shoots our gun towards the mouse
-  def shoot(self, crosshairPos, ):
-    self.gun.shoot(crosshairPos,)
+  def shoot(self,):
+    self.gun.shoot('enemy')
   
   # calls GunnerEntity update and shoots if we should be
   def update(self, tilemap, crosshairPos, collision=True,):
     if self.shooting:
-      self.shoot(crosshairPos)
-    super().update(tilemap, self.movementHandler.getMovement(), crosshairPos,collision)
+      self.shoot()
+    self.gun.update(crosshairPos)
+    super().update(tilemap, self.movementHandler.getMovement(), collision)
 
   # renders the gun and then the player. BUT using a shadedSprite render, not a normalSprite render
   def render(self,):

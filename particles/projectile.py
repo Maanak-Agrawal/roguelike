@@ -18,7 +18,10 @@ class Projectile(AngleMovement):
     self.timer -= 0.1
     return super().update(tilemap, )
 
+  def getSurface(self,):
+    return self.manager.getCachedSurface(self.image, radianToDegree(self.angle))
+
   # we render using the center of the sprite. So adjust accordingly.
   def render(self,):
-    surf = self.manager.getCachedSurface(self.image, radianToDegree(self.angle))
+    surf = self.getSurface()
     self.game.renderNormalSprite(surf, (self.pos[0] + surf.get_width() // 2, self.pos[1] + surf.get_height() // 2))

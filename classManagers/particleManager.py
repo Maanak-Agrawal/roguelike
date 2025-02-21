@@ -15,7 +15,6 @@ class ParticleManager:
     # THIS IS FOR PYGAME CIRCLES
     self.cachedParticleSurfaces = {}
 
-
   def addParticleSurface(self, surface, color, timer, outline, glowColor=None):
     if outline not in self.cachedParticleSurfaces:
       self.cachedParticleSurfaces[outline] = {}
@@ -60,16 +59,24 @@ class ParticleManager:
       return surf
 
   def addParticle(self, angle, pos, speed, collision, color, timer, outlined, depth=0):
-    if len(self.particles) < 300:
-      self.particles.append(BaseParticle(self.game, angle, pos, speed, collision, self, color, timer, outlined, depth))
+    if len(self.particles) < 500:
+      self.particles.append(BaseParticle(self.game, angle, pos, speed, collision, color, timer, outlined, depth))
 
   def addGlowingParticle(self, angle, pos, speed, collision, color, timer, outlined, depth=0, glowColor=(25, 25, 60)):
-    if len(self.particles) < 100000:
-      self.particles.append(GlowingParticle(self.game, angle, pos, speed, collision, self, color, timer, outlined, glowColor, depth))
+    if len(self.particles) < 500:
+      self.particles.append(GlowingParticle(self.game, angle, pos, speed, collision, color, timer, outlined, glowColor, depth))
 
-  def update(self, tilemap,):
+  def update(self, tilemap, renderScroll, surf):
+    blendRenders = []
     for particle in self.particles.copy():
-      particle.render()
+      # excecute normal renders as we go (and do all the special ones at the end.)
+      if particle.type == 'glowing':
+        pSurf = (self.getCachedSurf(particle.color, particle.timer, particle.outlined, particle.glowColor))
+        surf.blit(pSurf[0], (int((particle.pos[0] - pSurf[0].get_width() // 2) - renderScroll[0]), int((particle.pos[1] - pSurf[0].get_height() // 2)) - renderScroll[1]))
+        blendRenders.append((pSurf[1], (int((particle.pos[0] - pSurf[1].get_width() // 2) - renderScroll[0]), int((particle.pos[1] - pSurf[1].get_height() // 2) - renderScroll[1]))))
+      else:
+        pSurf = self.getCachedSurf(particle.color, particle.timer, particle.outlined)
+        surf.blit(pSurf, (int((particle.pos[0] - pSurf.get_width() // 2) - renderScroll[0]), int((particle.pos[1] - pSurf.get_height() // 2)) - renderScroll[1]))
 
       if particle.update(tilemap,):
         if particle.depth < 5:
@@ -91,4 +98,5 @@ class ParticleManager:
 
       elif particle.timer <= 0:
         self.particles.remove(particle)
-
+  
+    self.game.fblits(blendRenders, flags=pygame.BLEND_ADD)

@@ -3,15 +3,28 @@
 
 Base enemy ✔️ (mostly)
 
+DONE:
+  1) Gave enemies a 'targetEntity'.
+    a) Allows finer control over enemy abilities (we can change there targets, so charm effects are very easy to do now.)
+  
+  2) Added a crosshair class and UI class.
+
+  3) Removed Gunner Entity.
+    a) Makes code much easier to read.
+
+    BIG CHANGE. Guns are now directly passed into entities/anything using guns
+
+
 1) refactor the base gun class. ✔️
   a) add crosshair to make it work ✔️
     i) requires a lot of other things to function, including UI
     ii) talk to tyler about what the ui should look like
       1. Hearts and sprites
       2. Bars (like rpg's)
+
 2) Actually complete the enemy class (shooting, taking damage)
-  a) approaches to handling damage
-    i) give projectiles a list of 'targets' (could get hard to debug/read)
+  a) approaches to handling damage ✔️
+    i) give projectiles a list of 'targets' (could get hard to debug/read) ✔️
       1. projectiles check for collisions with the targets, then directly alter their health
     ii) give entities a list of projectiles that are trying to hit them (could get kind of annoying to control)
       1. entities check for collision with the projectiles, then alter their own health
@@ -20,14 +33,31 @@ Base enemy ✔️ (mostly)
       2. Can apply status effects and shaders
       3. could increase time complexity (O(n) -> O(n^2))
     iv) have the game class directly handle damage (hard to work with)
+  WHAT I DID (for damage). So things that can apply damage will all have a designated manager (like projectileManger). The managers get passed all entities, and they handle damage.
+
+  b) let enemies shoot after a certain amount of time ✔️ (i just call gun shoot, and they shoot once they can (based on cd), )
+    i) Maybe have another gun class 'EnemyGun', inherits from baseGun and will shoot every so often.
+      1. Code once - adjust parameters to make unique results.
+      2. Easy to do
+
 3) make loot system
   a) shop
   b) chest
   c) inventory
   d) save data
-4) optimize the whole game
-  a) use pygame.fblit for particle rendering (maybe)
-5) add traps to the procedural generation 
+
+4) add traps to the procedural generation 
+
+5) Optimize
+  a) procede as needed.
+
+5.5) IF NEEDED AFTER OPTIMIZING (this will take months)
+  Switch rendering method. Pygame -> Modern gl.
+  Relatively simple
+  a) We already have the majority of the systems built including:
+    i) system to render things (one at a time)
+    ii) system to convert pygame -> texture
+  b) and the rest we have the knowledge on how to do.
 
 
 thinking:

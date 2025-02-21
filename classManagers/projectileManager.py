@@ -4,7 +4,8 @@ from particles.projectile import Projectile
 class ProjectileManager:
   def __init__(self, game):
     self.game = game
-    self.projectiles = []
+    self.playerDamagingProjectiles = []
+    self.enemyDamagingProjectiles = []
     # double dict.
     # 1 -> base image
     # 2 -> rotation (degrees)
@@ -44,14 +45,51 @@ class ProjectileManager:
     
     self.cachedImages[baseImage][rotation] = surface
 
-  def addProjectile(self, angle, speed, pos, collision, power, image):
-    self.projectiles.append(Projectile(self.game, angle, pos, speed, collision, power, self, image))
+  def addProjectile(self, angle, speed, pos, collision, power, image, target='player'):
+    if target == 'player':
+      self.playerDamagingProjectiles.append(Projectile(self.game, angle, pos, speed, collision, power, self, image))
+    elif target == 'enemy':
+      self.enemyDamagingProjectiles.append(Projectile(self.game, angle, pos, speed, collision, power, self, image))
 
-  def update(self, tilemap,):
-    for projectile in self.projectiles.copy():
+  def checkDamage(self, projectile, entity):
+    eRect = entity.getRect()
+    pSurf = projectile.getSurface()
+    if eRect.collidepoint(projectile.pos) or eRect.collidepoint((projectile.pos[0] + pSurf.get_width(), projectile.pos[1] + pSurf.get_height())):
+      entity.health -= projectile.power
+      return True
+
+    return False
+
+  def update(self, tilemap, enemies, player):
+    for projectile in self.enemyDamagingProjectiles.copy():
+      killed = False
       projectile.render()
+      for enemy in enemies:
+        if self.checkDamage(projectile, enemy):
+          self.enemyDamagingProjectiles.remove(projectile)
+          killed = True
+          break
+          
+      if killed:
+        continue
+
       if projectile.update(tilemap,):
-        self.projectiles.remove(projectile)
-      elif projectile.timer <= 0:
-        self.projectiles.remove(projectile)
+        self.enemyDamagingProjectiles.remove(projectile)
+        continue
+
+      if projectile.timer <= 0:
+        self.enemyDamagingProjectiles.remove(projectile)
+        continue
+
+    for projectile in self.playerDamagingProjectiles.copy():
+      projectile.render()
+      if self.checkDamage(projectile, player):
+        self.playerDamagingProjectiles.remove(projectile)
+        continue
+      if projectile.update(tilemap,):
+        self.playerDamagingProjectiles.remove(projectile)
+        continue
+      if projectile.timer <= 0:
+        self.playerDamagingProjectiles.remove(projectile)
+        continue
 

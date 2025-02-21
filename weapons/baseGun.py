@@ -6,7 +6,7 @@ from funcs import *
 # other things: enchants, status effects, power modifications, speed modifications,
 
 class BaseGun:
-  def __init__(self, game, entity, image, shootCD, gunManager, projectileManager, projectileImage, projectilePower, projectileSpeed, projectileCollision,):
+  def __init__(self, game, image, shootCD, gunManager, projectileManager, projectileImage, projectilePower, projectileSpeed, projectileCollision,):
     # all the stuff needed for projectiles
     self.projectileManager = projectileManager
     self.projectilePower = projectilePower
@@ -20,17 +20,29 @@ class BaseGun:
     self.rotateAngle = 180 # defualts to 180, this can be converted to radians to get the angle to shoot stuff at.
 
     # used for shooting, and movement
-    self.entity = entity
-    self.pos = entity.pos.copy()
+    self.entity = None
+    self.pos = [0, 0]
     self.shootCD = shootCD
     self.curShootCD = 0
 
     self.game = game
 
+    self.targetPos = [0, 0]
+
+  # this is called once (makes parameters a lot easier to look at.)
+  def setEntity(self, entity):
+    self.entity = entity
+    self.pos = entity.pos.copy()
+
+  def changeTargetPos(self, targetPos):
+    targetPos = list(targetPos)
+    self.targetPos = targetPos.copy()
+    self.changeRotation()
+
   # the offset is how far the gun will be from the entity
   def update(self, targetPos=None, offset=10):
-    if targetPos != None:
-      self.changeRotation(targetPos)
+    if targetPos:
+      self.changeTargetPos(targetPos)
 
     # we need to use our rotation angle to determine which side of the entity we will be on, if its < 180 then we should be on the right, > 180 left
     offset = offset if abs(self.rotateAngle) < 90 else -offset
@@ -44,16 +56,16 @@ class BaseGun:
     if self.curShootCD > 0:
       self.curShootCD -= 1
 
-  def shoot(self, targetPos,):
-    self.changeRotation(targetPos)
+  def shoot(self, targetType):
+    self.changeRotation()
+
     if self.curShootCD <= 0:
       self.curShootCD = self.shootCD
-      a = degreeToRadian(self.rotateAngle)
       img = self.getImage()
-      self.projectileManager.addProjectile(a, self.projectileSpeed, [self.pos[0] - img.get_width() // 2, self.pos[1] - img.get_height() // 2], self.projectileCollision, self.projectilePower, self.projectileImage)
+      self.projectileManager.addProjectile(degreeToRadian(self.rotateAngle), self.projectileSpeed, [self.pos[0] - img.get_width() // 2, self.pos[1] - img.get_height() // 2], self.projectileCollision, self.projectilePower, self.projectileImage, targetType)
 
-  def changeRotation(self, targetPos):
-    a = radianToDegree(getAngle(self.pos, targetPos))
+  def changeRotation(self):
+    a = radianToDegree(getAngle(self.pos, self.targetPos))
     if a != self.rotateAngle:
       # add code to set our rotate angle
       self.rotateAngle = a

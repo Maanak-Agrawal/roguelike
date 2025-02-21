@@ -10,15 +10,15 @@ class PlayerMovementHandler():
     
   # this defines the speed that each key corresponds to
   keyData = {
-      'w': -2,
-      's': 2,
-      'a': -2,
-      'd': 2,
+      'w': -2.5,
+      's': 2.5,
+      'a': -2.5,
+      'd': 2.5,
 
-      'up': -2,
-      'down': 2,
-      'left': -2,
-      'right': 2,
+      'up': -2.5,
+      'down': 2.5,
+      'left': -2.5,
+      'right': 2.5,
   }
 
   def __init__(self, game):

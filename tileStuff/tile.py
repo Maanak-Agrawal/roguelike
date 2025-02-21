@@ -20,9 +20,5 @@ class Tile(): # has a lot of base systems and helper functions, this isnt doing 
   def getRect(self, tileSize):
     return pygame.Rect(self.pos[0] * tileSize, self.pos[1] * tileSize, tileSize, tileSize)
 
-  def render(self, tileSize,):
-    color = (255, 0, 0) if self.type == 'wall' else (4,4, 8) # temporary stuff before we have out
-    self.game.renderNormalSprite(self.img, ((self.pos[0] * tileSize), (self.pos[1] * tileSize)), outlined=True, outlineColor=color)
-
   def __str__(self,):
     return f'Tile: {self.pos} {self.type}'
