@@ -30,9 +30,12 @@ class BaseEnemy(PhysicsEntity):
     # will basically control behavior. patrol is walking around, chasing is moving to targetPos. (easy to add more)
     self.action = 'patrol'
 
+  def copy(self,):
+    return BaseEnemy(self.game, self.pos, self.size, self.sprite, self.type, self.collision, self.detectionRadius, self.speed, self.chasingSteps, self.movementPauseLength, self.health, self.targetEntity)
+
   def hasLineOfSight(self, pos, tilemap):
     # this acts as accuracy. The higher it is the more accurate (but will take significantly longer)
-    RAYCAST_STEPS = 50
+    RAYCAST_STEPS = 15
     raycastVelocity = [(pos[0] - self.pos[0]) / RAYCAST_STEPS, (pos[1] - self.pos[1]) / RAYCAST_STEPS]
 
     pos = [self.pos[0], self.pos[1]]
@@ -41,14 +44,14 @@ class BaseEnemy(PhysicsEntity):
     for i in range(RAYCAST_STEPS):
       pos[0] += raycastVelocity[0]
       pos[1] += raycastVelocity[1]
-      loc = (math.floor(pos[0] / tilemap.tileSize), math.floor(pos[1] / tilemap.tileSize))
+      loc = (math.floor(pos[0] // tilemap.tileSize), math.floor(pos[1] // tilemap.tileSize))
       if loc in tilemap.tiles:
         # here we have the actual raycasting functionality:
         tile = tilemap.tiles[loc]
         if tile.solid:
-          return False # we have LOS
+          return False # we dont have LOS
         elif tile == goalTile:
-          return True # we dont have LOS
+          return True # we have LOS
            
     return False # no LOS
 
@@ -56,6 +59,7 @@ class BaseEnemy(PhysicsEntity):
     return getDistance(self.pos, pos) <= self.detectionRadius
 
   def getVelocity(self):
+
     if self.movementCD == 0 and self.remainingSteps > 0:
       angle = getAngle(self.pos, self.targetPos)
       vel = [math.cos(angle), math.sin(angle)]
@@ -70,7 +74,8 @@ class BaseEnemy(PhysicsEntity):
 
       return vel
 
-    self.movementCD = max(0, self.movementCD - 1)
+    if self.movementCD > 0:
+      self.movementCD -= 1
 
     return (0, 0)
 
@@ -92,22 +97,24 @@ class BaseEnemy(PhysicsEntity):
         particleManager.addParticle(randomAngle(), self.pos, random.random() * 3, False, (c*2, c/2, c/2), max(3, random.random() * 6), False)
       return True
 
+    return False
+
   def render(self,):
-    # self.gun.render()
     img = pygame.transform.flip(self.sprite, self.flip, False)
-    self.game.renderShadedSprite(img, self.pos, grayscale=False if self.targetEntity.type == 'player' else True)
+    self.game.renderNormalSprite(img, self.pos,)
 
   def setRemainingSteps(self, steps):
     if self.remainingSteps == 0:
       self.remainingSteps = steps
 
   def determineAction(self, tilemap):
-    if not self.posInRadius(self.targetEntity.pos):
-      self.action = 'patrol'
-    else: 
-      self.action = 'aware'
-      if self.hasLineOfSight(self.targetEntity.pos, tilemap):
-        self.action = 'chase'
+    if self.remainingSteps <= 0:
+      if not self.posInRadius(self.targetEntity.pos):
+        self.action = 'patrol'
+      else: 
+        self.action = 'aware'
+        if self.hasLineOfSight(self.targetEntity.pos, tilemap):
+          self.action = 'chase'
 
   def setTargetEntity(self, entity):
     self.targetEntity = entity
@@ -125,6 +132,7 @@ class BaseEnemy(PhysicsEntity):
       self.setRemainingSteps(int(getDistance(self.pos, self.targetPos)) // 2)
 
   def chase(self):
-    self.targetPos = self.targetEntity.pos
-    self.setRemainingSteps(self.chasingSteps)
+    if self.remainingSteps == 0:
+      self.targetPos = self.targetEntity.pos
+      self.setRemainingSteps(self.chasingSteps)
 

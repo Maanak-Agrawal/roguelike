@@ -15,6 +15,9 @@ class ParticleManager:
     # THIS IS FOR PYGAME CIRCLES
     self.cachedParticleSurfaces = {}
 
+  def reset(self,):
+    self.particles = []
+
   def addParticleSurface(self, surface, color, timer, outline, glowColor=None):
     if outline not in self.cachedParticleSurfaces:
       self.cachedParticleSurfaces[outline] = {}

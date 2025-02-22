@@ -3,8 +3,6 @@ import pygame, sys
 from funcs import *
 
 from entities.player import Player
-from entities.baseEnemy import BaseEnemy
-from entities.baseGunEnemy import BaseGunEnemy
 
 from shader.shaderProgram import ShaderProgram
 
@@ -16,6 +14,8 @@ from tileStuff.tilemap import TileMap
 from classManagers.particleManager import ParticleManager
 from classManagers.projectileManager import ProjectileManager
 from classManagers.gunCacheManager import GunCache
+from classManagers.enemyManager import EnemyManager
+
 
 from weapons.baseGun import BaseGun
 
@@ -35,24 +35,22 @@ class Game:
 
     self.assets = self.loadAssets()
 
+    self.shaderProgram = ShaderProgram(self)
+    self.font = Font(self)
+
     self.particleManager = ParticleManager(self,)
     self.projectileManager = ProjectileManager(self)
     self.gunManager = GunCache(self)
 
-    self.shaderProgram = ShaderProgram(self)
-    self.font = Font(self,)
+    self.tilemap = TileMap(self, )
+    self.player = Player(self, (0, 0), (4, 14), self.assets['baseSprite'], BaseGun(self, self.assets['baseGun'], 10, self.gunManager, self.projectileManager, self.assets['baseProjectile'], 1, 2, True))
 
-    self.tilemap = TileMap(self)
+    self.enemyManager = EnemyManager(self)
+    for i in range(5):
+      self.enemyManager.addEnemy('baseGunEnemy', [random.randint(-50, 50), random.randint(-50, 50)])
+    self.tilemap.finishInit(self.enemyManager)
 
-    gun1 = BaseGun(self, self.assets['baseGun'], 10, self.gunManager, self.projectileManager, self.assets['baseProjectile'], 2, 2, True)
-
-    self.player = Player(self, (0, 0), (4, 14), self.assets['baseSprite'], gun1)
     self.scroll = [self.player.pos[0]  - self.display.get_width() // 2, self.player.pos[1]  - self.display.get_height() // 2]
-
-
-    gun1 = BaseGun(self, self.assets['baseGun'], 30, self.gunManager, self.projectileManager, self.assets['baseProjectile'], 1, 2.5, True)
-    self.enemies = [BaseEnemy(self, (0 , 50), (4, 14), self.assets['baseSprite'], 'enemy', True, 4 * self.tilemap.tileSize, 1.5, 180, 30, 5, self.player),]
-    self.enemies.append(BaseGunEnemy(self, (0 , 50), (4, 14), self.assets['baseSprite'], 'enemy', True, 4 * self.tilemap.tileSize, 1, 180, 30, 5, self.player, gun1))
 
     self.ui = UI(self,)
 
@@ -60,7 +58,11 @@ class Game:
 
   def reGenerate(self,):
     self.player.pos = [0,0]
-    self.tilemap = TileMap(self)
+
+    self.particleManager.reset()
+    self.projectileManager.reset()
+    self.enemyManager.reset()
+    self.tilemap.reset(self.enemyManager)
 
   def loadAssets(self,):
     assets = {
@@ -177,9 +179,6 @@ class Game:
     self.scroll[0] += (self.player.pos[0]  - self.display.get_width() // 2 - self.scroll[0]) / 15
     self.scroll[1] += (self.player.pos[1]  - self.display.get_height() // 2 - self.scroll[1]) / 15
     self.player.update(self.tilemap, self.ui.crosshair.getGameCoord(), not pygame.key.get_pressed()[pygame.K_LSHIFT])
-    for enemy in self.enemies.copy():
-      if enemy.update(self.tilemap, self.particleManager):
-        self.enemies.remove(enemy)
 
   def render(self,):
     self.display.fill((10, 10, 10))
@@ -187,15 +186,17 @@ class Game:
     self.tilemap.render(self.display, renderScroll)
     # because of how these managers work, handling updates and renders in 1 step is better. Its O(n^2) -> O(n)
     # This ^ will occur a lot, mostly across stuff like enemies where doing(for x in list: ... ) is required
-    self.particleManager.update(self.tilemap, renderScroll, self.display)
-    self.projectileManager.update(self.tilemap, self.enemies, self.player)
-    self.ui.update(renderScroll)
 
-    for enemy in self.enemies:
-      if enemy.pos[0] >= renderScroll[0] and enemy.pos[0] <= renderScroll[0] + self.display.get_width() and enemy.pos[1] >= renderScroll[1] and enemy.pos[1] <= renderScroll[1] + self.display.get_height():
-        enemy.render()
+    self.particleManager.update(self.tilemap, renderScroll, self.display)
+    self.projectileManager.update(self.tilemap, self.enemyManager.enemies, self.player, self.particleManager)
+    self.enemyManager.update(self.tilemap, self.particleManager, renderScroll, self.display.get_width(), self.display.get_height())
+
     self.player.render()
     self.font.render(f'fps: {str(int(self.clock.get_fps()))}  Particles: {str(len(self.particleManager.particles))}  Projectiles: {str(len(self.projectileManager.enemyDamagingProjectiles) + len(self.projectileManager.playerDamagingProjectiles))}', (self.scroll[0], self.scroll[1]))
+
+    self.ui.update(renderScroll)
+
+
     self.screen.blit(pygame.transform.scale(self.display, self.screen.get_size()), (0,0))
     self.shaderProgram.renderScreen(self.screen, False, False, tints=(False, False, False))
 

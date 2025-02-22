@@ -3,16 +3,16 @@
 
 Base enemy ✔️ (mostly)
 
+THINKING BOARD:
+  1) Need to optimize enemy-projectile collision. More specifically, (less technically), how we 'update' enemies. We are updating them by renders (if not on screen, no update). A) That is bad. B) We need to be able to do something about apply damage. Iterating over all enemies for all damage cases is very high time complexity: For projectiles O(n*x) n is # enemies, x is number of projectiles. 
+    Something that I have heard of a lot is called a quadtree. A quadtree is really not necessary for stuff like tile collision (O(1) is best), but for stuff like locating enemies near a projectile, it's king. Going through every enemy is O(n), using the quadtree is O(log n), we can just get close to the projectile in the tree and then check for collisions with those. Really, we could encapsulate every single thing that has collisions into the quadtree. But that is A) Unecceseary. B) Bad memory usage. I think that encapsulating general areas, and knowing the area we are looking for is fast enough.
+
+
+
 DONE:
-  1) Gave enemies a 'targetEntity'.
-    a) Allows finer control over enemy abilities (we can change there targets, so charm effects are very easy to do now.)
-  
-  2) Added a crosshair class and UI class.
-
-  3) Removed Gunner Entity.
-    a) Makes code much easier to read.
-
-    BIG CHANGE. Guns are now directly passed into entities/anything using guns
+  1) made effective way to store enemy types (hashmap leading to enemies)
+  2) added copy() function to enemy class (mostly so we can replicate enemy types multiple times over easily.)
+  3) Discovered fatal issue with rendering pipeline. RenderIndividualImage is bad, yes it works, but its bad. Its very very very inefficient. In short, your going through a whole rendering pipeline (typically used to render hundreds of things at once), and then rendering one thing. renderIndividualImage has the right idea, the idea is amazing actually, but its not right. 2 routes to go here. 1) GPU rendering (2) IDK,research.
 
 
 1) refactor the base gun class. ✔️
@@ -22,7 +22,7 @@ DONE:
       1. Hearts and sprites
       2. Bars (like rpg's)
 
-2) Actually complete the enemy class (shooting, taking damage)
+2) Actually complete the enemy class (shooting, taking damage) ✔️
   a) approaches to handling damage ✔️
     i) give projectiles a list of 'targets' (could get hard to debug/read) ✔️
       1. projectiles check for collisions with the targets, then directly alter their health
@@ -40,6 +40,9 @@ DONE:
       1. Code once - adjust parameters to make unique results.
       2. Easy to do
 
+2.5) Create enemy manager.
+
+
 3) make loot system
   a) shop
   b) chest
@@ -49,13 +52,16 @@ DONE:
 4) add traps to the procedural generation 
 
 5) Optimize
-  a) procede as needed.
+  a) Optimize renderIndividualImage (in shader class)
+    b) its very very innefficient (since we go through an entire pipeline, like 50 times if we have 50 enemies.)
+      (im kinda annoyed that i overlooked that, its the worst code ever.)
 
-5.5) IF NEEDED AFTER OPTIMIZING (this will take months)
+
+5.5) IF NEEDED AFTER OPTIMIZING (this will take months) (this will most likely be needed.)
   Switch rendering method. Pygame -> Modern gl.
   Relatively simple
   a) We already have the majority of the systems built including:
-    i) system to render things (one at a time)
+    i) system to render things (one at a time) (easily converted to rendering hundreds at a time with a MASSIVE dictionary for organization.)
     ii) system to convert pygame -> texture
   b) and the rest we have the knowledge on how to do.
 

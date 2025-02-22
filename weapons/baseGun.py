@@ -29,6 +29,9 @@ class BaseGun:
 
     self.targetPos = [0, 0]
 
+  def copy(self,):
+    return BaseGun(self.game, self.baseImage, self.shootCD, self.manager, self.projectileManager, self.projectileImage, self.projectilePower, self.projectileSpeed, self.projectileCollision)
+
   # this is called once (makes parameters a lot easier to look at.)
   def setEntity(self, entity):
     self.entity = entity

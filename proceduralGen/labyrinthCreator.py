@@ -1,14 +1,13 @@
 from proceduralGen.walker import Walker
 from funcs import *
 
+from classManagers.enemyManager import EnemyManager
+
 from tileStuff.tile import Tile
 import random
 
-# mini todo - 1) randomize tile types. 2) create art PLEASE
-
-
 class LabyrinthCreator():
-  def __init__(self, game, physicsTiles, ):
+  def __init__(self, game, physicsTiles, enemyManager, tileSize):
     self.game = game
     # the points that the walkers will move towards (mostly)
     self.goalPoints = self.generatePoints()
@@ -16,8 +15,6 @@ class LabyrinthCreator():
     # all the tiles made by the walkers
     self.tiles = {}
 
-    self.generate(physicsTiles,)
-    self.autotile(physicsTiles)
 
   # these will get us the 4 points our walkers will use as the heuristics
   def generatePoints(self):
@@ -46,7 +43,12 @@ class LabyrinthCreator():
     return points
 
   # this will get a random assortment of tiles (it wont look good here)
-  def generate(self, physicsTiles, ):
+  def generate(self, physicsTiles, enemyManager, tileSize):
+    # RESET EVERYTHING (for re-usability)
+    self.goalPoints = self.generatePoints()
+    self.walkers = []
+    self.tiles = {}
+
     # further organize walkers into the different goal points
     walkerDict = {
       self.goalPoints[0]: [],
@@ -57,6 +59,8 @@ class LabyrinthCreator():
 
     # all the points that one or more walkers have reached
     reachedPoints = []
+
+    enemyPossibleSpawnPoints = set()
 
     # used to control how long the walkers will move
     create = True
@@ -107,6 +111,8 @@ class LabyrinthCreator():
           if pos not in self.tiles:
             t = (Tile(self.game, pos, self.game.assets['baseTile'], 'floor', physicsTiles))
             self.tiles[pos] = t
+            if random.random() < 0.125:
+              enemyPossibleSpawnPoints.add(pos)
 
         for y in range(tileDimension[1]):
           pos = (walker.pos[0], walker.pos[1] + y)
@@ -114,6 +120,8 @@ class LabyrinthCreator():
           if pos not in self.tiles:
             t = (Tile(self.game, pos, self.game.assets['baseTile'], 'floor', physicsTiles))
             self.tiles[pos] = t
+            if random.random() < 0.125:
+             enemyPossibleSpawnPoints.add(pos)
 
 
         # now check if walker is at its goal position (second condition there to ensure no repeats, would error out)
@@ -139,6 +147,25 @@ class LabyrinthCreator():
           if walker in walkerDict[walker.goalPos]:
             walkerDict[walker.goalPos].remove(walker)
           self.walkers.remove(walker)
+
+    # now generate enemies.
+    enemyClusterCount = 25
+    enemyCount = 250
+
+    enemies = ['baseEnemy', 'baseGunEnemy']
+    enemyPossibleSpawnPoints = list(enemyPossibleSpawnPoints)
+
+    for i in range(enemyClusterCount):
+      cPos = random.choice(enemyPossibleSpawnPoints)
+      enemyPossibleSpawnPoints.remove(cPos)
+
+      cPos = list(cPos)
+      cPos[0] *= tileSize
+      cPos[1] *= tileSize
+      for i in range(enemyCount // enemyClusterCount):
+        enemyManager.addEnemy(random.choice(enemies), cPos.copy())
+
+    self.autotile(physicsTiles)
 
   # this will go through the random assortment of tiles and make them follow (pre-determined) rules
   def autotile(self, physicsTiles):

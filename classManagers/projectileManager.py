@@ -1,4 +1,6 @@
 import pygame
+import random
+from funcs import *
 from particles.projectile import Projectile
 
 class ProjectileManager:
@@ -11,6 +13,10 @@ class ProjectileManager:
     # 2 -> rotation (degrees)
     # Leads to a surface
     self.cachedImages = {}
+
+  def reset(self,):
+    self.enemyDamagingProjectiles = []
+    self.playerDamagingProjectiles = []
 
   # will return a surface. (makes one if not in cache already)
   def getCachedSurface(self, baseImage, rotation):
@@ -51,21 +57,25 @@ class ProjectileManager:
     elif target == 'enemy':
       self.enemyDamagingProjectiles.append(Projectile(self.game, angle, pos, speed, collision, power, self, image))
 
-  def checkDamage(self, projectile, entity):
+  def checkDamage(self, projectile, entity, particleManager):
     eRect = entity.getRect()
     pSurf = projectile.getSurface()
-    if eRect.collidepoint(projectile.pos) or eRect.collidepoint((projectile.pos[0] + pSurf.get_width(), projectile.pos[1] + pSurf.get_height())):
+    pos = projectile.getRenderPos()
+    if eRect.collidepoint(pos) or eRect.collidepoint((pos[0] + pSurf.get_width(), pos[1] + pSurf.get_height())):
       entity.health -= projectile.power
+      for i in range(random.randint(2, 5)):
+        c = random.randint(75, 255)
+        particleManager.addParticle(randomAngle(), pos, random.random() * 4, False, (c, c, c), random.random() * 6, random.random() < 0.25)
       return True
 
     return False
 
-  def update(self, tilemap, enemies, player):
+  def update(self, tilemap, enemies, player, particleManager):
     for projectile in self.enemyDamagingProjectiles.copy():
       killed = False
       projectile.render()
       for enemy in enemies:
-        if self.checkDamage(projectile, enemy):
+        if self.checkDamage(projectile, enemy, particleManager):
           self.enemyDamagingProjectiles.remove(projectile)
           killed = True
           break
@@ -83,7 +93,7 @@ class ProjectileManager:
 
     for projectile in self.playerDamagingProjectiles.copy():
       projectile.render()
-      if self.checkDamage(projectile, player):
+      if self.checkDamage(projectile, player, particleManager):
         self.playerDamagingProjectiles.remove(projectile)
         continue
       if projectile.update(tilemap,):

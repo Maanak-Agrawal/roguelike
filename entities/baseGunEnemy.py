@@ -9,6 +9,9 @@ class BaseGunEnemy(BaseEnemy):
     self.gun = gun
     self.gun.setEntity(self,)
 
+  def copy(self,):
+    return BaseGunEnemy(self.game, self.pos, self.size, self.sprite, self.type, self.collision, self.detectionRadius, self.speed, self.chasingSteps, self.movementPauseLength, self.health, self.targetEntity, self.gun.copy())
+
   def update(self, tilemap, particleManager):
     p = None
     if self.pos != self.targetPos:

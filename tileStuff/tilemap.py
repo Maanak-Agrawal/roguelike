@@ -9,14 +9,26 @@ class TileMap:
   def __init__(self, game):
     self.game = game
     self.tileSize = 16 # constant
-    self.mapCreator = LabyrinthCreator(game, PHYSICS_TILES,) # will create labyrinths
-    self.tiles = self.mapCreator.tiles # grab tiles
+    self.tiles = {}# grab tiles
+
+    self.mapCreator = None # check finish init (i wish there was a way to declare it and not set any value)
 
     # will store a coord, and will lead to all tiles neighboring it
     self.cachedNeighbors = {}
 
     # leads to all tiles on screen (at a given offset)
     self.cachedScreenTiles = {}
+
+  def finishInit(self, enemyManager):
+    self.mapCreator = LabyrinthCreator(self.game, PHYSICS_TILES, enemyManager, self.tileSize) # will create labyrinths
+    self.mapCreator.generate(PHYSICS_TILES, enemyManager, self.tileSize)
+    self.tiles = self.mapCreator.tiles # grab tiles
+
+  def reset(self, enemyManager):
+    self.cachedNeighbors = {}
+    self.cachedScreenTiles = {}
+    self.mapCreator.generate(PHYSICS_TILES, enemyManager, self.tileSize)
+    self.tiles = self.mapCreator.tiles
 
   # gets the tile at a position
   def tileAt(self, coord):
