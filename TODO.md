@@ -13,6 +13,8 @@ DONE:
   1) made effective way to store enemy types (hashmap leading to enemies)
   2) added copy() function to enemy class (mostly so we can replicate enemy types multiple times over easily.)
   3) Discovered fatal issue with rendering pipeline. RenderIndividualImage is bad, yes it works, but its bad. Its very very very inefficient. In short, your going through a whole rendering pipeline (typically used to render hundreds of things at once), and then rendering one thing. renderIndividualImage has the right idea, the idea is amazing actually, but its not right. 2 routes to go here. 1) GPU rendering (2) IDK,research.
+  4) Added enemies to procedural generation
+  5) Layed foundation for game loop. Now we can run through a labyrinth and kill enemies. We need a loot system, and a system to go between labyrinths. Once thats figured out we r done with main game loop!
 
 
 1) refactor the base gun class. ✔️
@@ -40,7 +42,7 @@ DONE:
       1. Code once - adjust parameters to make unique results.
       2. Easy to do
 
-2.5) Create enemy manager.
+2.5) Create enemy manager.✔️
 
 
 3) make loot system
