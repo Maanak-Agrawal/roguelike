@@ -17,6 +17,9 @@ class Tile(): # has a lot of base systems and helper functions, this isnt doing 
     self.type = tileType
     self.solid = self.isSolid(physicsTiles)
 
+  def render(self, tileSize):
+    self.game.renderNormalSprite(self.img, (self.pos[0] * tileSize, self.pos[1] * tileSize), True, (255, 0, 0) if self.solid else (4, 8, 2))
+
   def getRect(self, tileSize):
     return pygame.Rect(self.pos[0] * tileSize, self.pos[1] * tileSize, tileSize, tileSize)
 

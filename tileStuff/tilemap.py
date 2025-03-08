@@ -60,7 +60,7 @@ class TileMap:
     return physicsTiles
 
   # this needs a rename
-  # gets all tiles of a certain type around a coordinate
+  # gets all tiles of a certain type around a coordinate (Not being used at all. But it will be used once traps are added)
   def typeTilesAround(self, goalType, coord,):
     goalTiles = []
     for tile in self.tilesAround(coord,):  #gets tiles around coord
@@ -71,19 +71,15 @@ class TileMap:
     # so surf isnt really used to actually render (not in this function at least)
     # its used to help determine what to render
     if offset in self.cachedScreenTiles:
-      self.game.renderNormalSprite(self.cachedScreenTiles[offset], (int(offset[0]), int(offset[1])))
+      for tile in self.cachedScreenTiles[offset]:
+        tile.render(self.tileSize)
     else:
-      surf2 = pygame.Surface((surf.get_size()))
+      l = []
       for x in range(offset[0] // self.tileSize, (offset[0] + surf.get_width()) // self.tileSize + 1): # iterates through all tile x's on screen
         for y in range(offset[1] // self.tileSize, (offset[1] + surf.get_height()) // self.tileSize + 1): # iterates through all tile y's on screen
           pos = (x, y)
           if pos in self.tiles: # checks for the tile, adds it to the list and renders it
             tile = self.tiles[pos]
-
-            p =((tile.pos[0] * self.tileSize) - int(offset[0]), (tile.pos[1] * self.tileSize) - int(offset[1]))
-            surf2.blit(tile.img, p)
-            color = (255, 0, 0) if tile.type == 'wall' else (4,4, 8) # temporary stuff before we have out
-            pygame.draw.rect(surf2, color, pygame.Rect(p[0], p[1], self.tileSize, self.tileSize), 1)
-
-      self.game.renderNormalSprite(surf2, (int(offset[0]), int(offset[1])))
-      self.cachedScreenTiles[offset] = surf2
+            l.append(tile)
+            tile.render(self.tileSize)
+      self.cachedScreenTiles[offset] = l

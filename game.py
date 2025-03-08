@@ -43,11 +43,9 @@ class Game:
     self.gunManager = GunCache(self)
 
     self.tilemap = TileMap(self, )
-    self.player = Player(self, (0, 0), (4, 14), self.assets['baseSprite'], BaseGun(self, self.assets['baseGun'], 10, self.gunManager, self.projectileManager, self.assets['baseProjectile'], 1, 2, True))
+    self.player = Player(self, (0, 0), (4, 14), self.assets['baseSprite'], BaseGun(self, self.assets['baseGun'], 4, self.gunManager, self.projectileManager, 'poison'))
 
     self.enemyManager = EnemyManager(self)
-    for i in range(5):
-      self.enemyManager.addEnemy('baseGunEnemy', [random.randint(-50, 50), random.randint(-50, 50)])
     self.tilemap.finishInit(self.enemyManager)
 
     self.scroll = [self.player.pos[0]  - self.display.get_width() // 2, self.player.pos[1]  - self.display.get_height() // 2]

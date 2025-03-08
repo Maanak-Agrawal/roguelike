@@ -10,7 +10,8 @@ class Player(PhysicsEntity):
     self.gun.setEntity(self)
     self.shooting = False
     self.movementHandler = PlayerMovementHandler(self.game)
-    self.health = 50
+    self.hp = 50
+    self.lootDetection = 14 # the range the player can pick up loot.
 
   # these are used for movement stuff (look at the handler for the actual code)
   def addKeyPressed(self, key):

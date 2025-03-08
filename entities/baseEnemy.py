@@ -5,13 +5,13 @@ from entities.physicsEntity import PhysicsEntity
 
 class BaseEnemy(PhysicsEntity):
   # long parameter list, kinda a pain but its whatever
-  def __init__(self, game, pos, size, sprite, entityType, collision, detectionRadius, speed, chasingSteps, movementPauseLength, health, targetEntity):
+  def __init__(self, game, pos, size, sprite, entityType, collision, detectionRadius, speed, chasingSteps, movementPauseLength, hp, targetEntity):
     super().__init__(game, pos, size, sprite, entityType)
 
     self.detectionRadius = detectionRadius
     self.speed = speed
 
-    self.health = health
+    self.hp = hp
 
     # how long the enemy will chase the player for
     self.chasingSteps = chasingSteps
@@ -31,7 +31,7 @@ class BaseEnemy(PhysicsEntity):
     self.action = 'patrol'
 
   def copy(self,):
-    return BaseEnemy(self.game, self.pos, self.size, self.sprite, self.type, self.collision, self.detectionRadius, self.speed, self.chasingSteps, self.movementPauseLength, self.health, self.targetEntity)
+    return BaseEnemy(self.game, self.pos, self.size, self.sprite, self.type, self.collision, self.detectionRadius, self.speed, self.chasingSteps, self.movementPauseLength, self.hp, self.targetEntity)
 
   def hasLineOfSight(self, pos, tilemap):
     # this acts as accuracy. The higher it is the more accurate (but will take significantly longer)
@@ -91,12 +91,13 @@ class BaseEnemy(PhysicsEntity):
     movement = self.getVelocity()
     super().update(tilemap, movement, self.collisions)
 
-    if self.health <= 0:
+    if self.hp <= 0:
       for i in range(12):
         c = random.randint(0, 125)
         particleManager.addParticle(randomAngle(), self.pos, random.random() * 3, False, (c*2, c/2, c/2), max(3, random.random() * 6), False)
       return True
-
+    
+  
     return False
 
   def render(self,):
@@ -128,7 +129,7 @@ class BaseEnemy(PhysicsEntity):
   def aware(self,):
     # move around very little
     if self.remainingSteps == 0:
-      self.targetPos = ((self.pos[0] + random.randint(-16, 16), self.pos[1] + random.randint(-16, 16)))
+      self.targetPos = ((self.startPos[0] + random.randint(-16, 16), self.startPos[1] + random.randint(-16, 16)))
       self.setRemainingSteps(int(getDistance(self.pos, self.targetPos)) // 2)
 
   def chase(self):

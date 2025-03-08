@@ -6,13 +6,10 @@ from funcs import *
 # other things: enchants, status effects, power modifications, speed modifications,
 
 class BaseGun:
-  def __init__(self, game, image, shootCD, gunManager, projectileManager, projectileImage, projectilePower, projectileSpeed, projectileCollision,):
+  def __init__(self, game, image, shootCD, gunManager, projectileManager, projectileType):
     # all the stuff needed for projectiles
     self.projectileManager = projectileManager
-    self.projectilePower = projectilePower
-    self.projectileSpeed = projectileSpeed
-    self.projectileImage = projectileImage
-    self.projectileCollision = projectileCollision
+    self.projectileType = projectileType
 
     # used for getting images (rotated)
     self.baseImage = image
@@ -30,7 +27,7 @@ class BaseGun:
     self.targetPos = [0, 0]
 
   def copy(self,):
-    return BaseGun(self.game, self.baseImage, self.shootCD, self.manager, self.projectileManager, self.projectileImage, self.projectilePower, self.projectileSpeed, self.projectileCollision)
+    return BaseGun(self.game, self.baseImage, self.shootCD, self.manager, self.projectileManager, self.projectileType,)
 
   # this is called once (makes parameters a lot easier to look at.)
   def setEntity(self, entity):
@@ -65,7 +62,7 @@ class BaseGun:
     if self.curShootCD <= 0:
       self.curShootCD = self.shootCD
       img = self.getImage()
-      self.projectileManager.addProjectile(degreeToRadian(self.rotateAngle), self.projectileSpeed, [self.pos[0] - img.get_width() // 2, self.pos[1] - img.get_height() // 2], self.projectileCollision, self.projectilePower, self.projectileImage, targetType)
+      self.projectileManager.addProjectile(degreeToRadian(self.rotateAngle), [self.pos[0] - img.get_width() // 2, self.pos[1] - img.get_height() // 2], targetType, self.projectileType)
 
   def changeRotation(self):
     a = radianToDegree(getAngle(self.pos, self.targetPos))

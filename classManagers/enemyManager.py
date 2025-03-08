@@ -1,4 +1,3 @@
-import math
 from entities.baseEnemy import BaseEnemy
 from entities.baseGunEnemy import BaseGunEnemy
 
@@ -15,7 +14,7 @@ class EnemyManager:
   def getEnemyData(self,):
     enemyData = {
       'baseEnemy': BaseEnemy(self.game, (0 , 50), (4, 14), self.game.assets['baseSprite'], 'enemy', True, 4 * self.game.tilemap.tileSize, 1.5, 180, 30, 5, self.game.player),
-      'baseGunEnemy': BaseGunEnemy(self.game, (0 , 50), (4, 14), self.game.assets['baseSprite'], 'enemy', True, 4 * self.game.tilemap.tileSize, 1, 180, 30, 5, self.game.player, BaseGun(self.game, self.game.assets['baseGun'], 30, self.game.gunManager, self.game.projectileManager, self.game.assets['baseProjectile'], 1, 2.5, True)),
+      'baseGunEnemy': BaseGunEnemy(self.game, (0 , 50), (4, 14), self.game.assets['baseSprite'], 'enemy', True, 4 * self.game.tilemap.tileSize, 1, 180, 30, 5, self.game.player, BaseGun(self.game, self.game.assets['baseGun'], 110, self.game.gunManager, self.game.projectileManager, 'normal')),
     }
 
     return enemyData
