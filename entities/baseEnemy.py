@@ -12,6 +12,7 @@ class BaseEnemy(PhysicsEntity):
     self.speed = speed
 
     self.hp = hp
+    self.prevHp = hp
 
     # how long the enemy will chase the player for
     self.chasingSteps = chasingSteps
@@ -64,9 +65,9 @@ class BaseEnemy(PhysicsEntity):
       angle = getAngle(self.pos, self.targetPos)
       vel = [math.cos(angle), math.sin(angle)]
       if vel[0] != 0:
-        vel[0] = max(self.speed, abs(vel[0])) * abs(vel[0]) / vel[0]
+        vel[0] = self.speed * abs(vel[0]) / vel[0]
       if vel[1] != 0:
-        vel[1] = max(self.speed, abs(vel[1])) * abs(vel[1]) / vel[1]
+        vel[1] = self.speed * abs(vel[1]) / vel[1]
       self.remainingSteps -= 1
 
       if self.remainingSteps == 0:
@@ -91,13 +92,17 @@ class BaseEnemy(PhysicsEntity):
     movement = self.getVelocity()
     super().update(tilemap, movement, self.collisions)
 
+    if self.hp != self.prevHp:
+      for i in range(4):
+        c = random.randint(0, 85)
+        particleManager.addParticle(randomAngle(), self.pos, random.random() * 3, False, (c*2, c*2, c*2), max(3, random.random() * 6), False)      
     if self.hp <= 0:
       for i in range(12):
         c = random.randint(0, 125)
         particleManager.addParticle(randomAngle(), self.pos, random.random() * 3, False, (c*2, c/2, c/2), max(3, random.random() * 6), False)
       return True
     
-  
+    self.prevHp = self.hp
     return False
 
   def render(self,):

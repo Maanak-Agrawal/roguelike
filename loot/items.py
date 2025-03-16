@@ -1,29 +1,70 @@
 from funcs import *
 
 class Item:
-  def __init__(self, rarity, name, description):
+  def __init__(self, game, rarity, name, description, pos, img, type):
+    self.game = game
+    self.img = img
     self.name = name
     self.rarity = rarity
     self.description = description
 
-  def pickup(self, inventory):
-    inventory.addItem(self)
+    self.worldPos = pos
 
-# effect based things. These can be applied to pretty much anything (we just send them a target and they apply it over time), not used yet. Hoping to make loot soon (maybe next commit!)
-class ElementalEffect(Item): 
-  def __init__(self, rarity, name, description, effect):
-    super().__init__(rarity, name, description)
-    self.effect = effect # effect will some elemental effect. This is kinda like a wrapper (just so we can use the same functions for items.)
+    self.inWorld = True
+
+    self.type = type # will be passive/active (idk why i have this)
 
   def copy(self,):
-    return ElementalEffect(self.rarity, self.name, self.description, self.effect)
+    return Item(self.game, self.rarity, self.name, self.description, self.worldPos, self.img, self.type)
 
-  def update(self,):
+  def canPickup(self, player):
+    return getDistance(player.pos, self.worldPos) <= player.lootDetection
+
+  def update(self, pickup, inventory, player):
+    if self.inWorld:
+      self.worldUpdate(pickup, inventory, player)
+    else:
+      self.inventoryUpdate()
+
+  # loot would be this:
+  def worldUpdate(self, pickup, inventory, player):
+    self.render()
+    if pickup and self.canPickup(player):
+      inventory.addItem(self, player.pos.copy())
+      self.inWorld = False
+
+  # item updates handled here:
+  def inventoryUpdate(self,):
+    pass
+
+  def render(self,):
+    self.game.renderNormalSprite(self.img, self.worldPos,)
+
+class ElementalItem(Item):
+  def __init__(self, game, rarity, name, description, pos, img, type, effect):
+    super().__init__(game, rarity, name, description, pos, img, type)
+    self.effect = effect
+
+  def copy(self,):
+    return ElementalItem(self.game, self.rarity, self.name, self.description, self.worldPos, self.img, self.type, self.effect)
+
+  def inventoryUpdate(self):
     self.effect.update()
+  
+  def apply(self, entity):
+    self.effect.addTarget(entity)
 
-  def addTarget(self, target):
-    self.effect.addTarget(target)
+class FireShots(ElementalItem):
+  def __init__(self, game, rarity, name, description, pos, img, hitsRequired):
+    super().__init__(game, rarity, name, description, pos, img, 'passive',FireEffect(15, 1))
+    self.hitsRequired = hitsRequired
+  
+  def apply(self, entity):
+    self.hitsRequired -= 1
+    if (self.hitsRequired <= 0):
+      self.effect.addTarget(entity)
 
+# -----------------------------------EFFECTS--------------------------------------
 class Effect():
   def __init__(self, dur):
     self.dur = dur
@@ -40,7 +81,7 @@ class Effect():
       if self.targets[target]:
         self.apply(target)
         self.targets[target] -= 1
-        if target.hp <= 0:
+        if target.hp < 0:
           self.targets.pop(target)
       else:
         self.targets.pop(target)
@@ -57,7 +98,7 @@ class FireEffect(Effect):
     return FireEffect(self.dur, self.damage)
 
   def apply(self, target):
-    target.hp -= self.damage
+    target.hp -= self.damage # directly alter entity hp
 
 class PoisonEffect(Effect):
   def __init__(self, dur, damage, slow):
@@ -70,9 +111,12 @@ class PoisonEffect(Effect):
 
   def apply(self, target):
     # decreases health based on a percentage of their remaining health.
-    target.hp -= math.ceil(target.hp * self.damage)
+    target.hp -= target.hp * self.damage
     # speed
     if (self.targets[target] == self.dur):
       target.speed -= (target.speed * self.slow)
-    elif (self.targets[target] == 1):
+    elif (self.targets[target] == 1) or target.hp <= 0:
       target.speed += (target.speed * self.slow)
+
+
+

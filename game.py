@@ -1,4 +1,4 @@
-# This is the thing you paste into the terminal if you want to see it
+# This is the thing you paste into the terminal if you want to see it:
 import pygame, sys
 from funcs import *
 
@@ -15,7 +15,7 @@ from classManagers.particleManager import ParticleManager
 from classManagers.projectileManager import ProjectileManager
 from classManagers.gunCacheManager import GunCache
 from classManagers.enemyManager import EnemyManager
-
+from classManagers.itemManager import ItemManager
 
 from weapons.baseGun import BaseGun
 
@@ -24,11 +24,10 @@ from ui.ui import UI
 class Game:
   def __init__(self,):
     # because python lacks the const keyword, use all caps to declare constants
-    SCREEN_WIDTH = 1000
-    SCREEN_HEIGHT = SCREEN_WIDTH // 2
+    SCREEN_WIDTH = 600
+    SCREEN_HEIGHT = SCREEN_WIDTH - SCREEN_WIDTH // 3
     # the viewport
     self.screen = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT), flags=pygame.OPENGL | pygame.DOUBLEBUF)
-
     # so make a surface (canvas) that is half the size of our viewport. This is a technique to help enlarge the pixel art (and make it stand out)
     self.display = pygame.Surface((SCREEN_WIDTH // 2, SCREEN_HEIGHT // 2),)
     self.clock = pygame.time.Clock()
@@ -37,13 +36,15 @@ class Game:
 
     self.shaderProgram = ShaderProgram(self)
     self.font = Font(self)
+    self.itemManager = ItemManager(self)
+
 
     self.particleManager = ParticleManager(self,)
     self.projectileManager = ProjectileManager(self)
     self.gunManager = GunCache(self)
 
     self.tilemap = TileMap(self, )
-    self.player = Player(self, (0, 0), (4, 14), self.assets['baseSprite'], BaseGun(self, self.assets['baseGun'], 4, self.gunManager, self.projectileManager, 'poison'))
+    self.player = Player(self, (0, 0), (4, 14), self.assets['baseSprite'], BaseGun(self, self.assets['baseGun'], 12, self.gunManager, self.projectileManager, 'poison'))
 
     self.enemyManager = EnemyManager(self)
     self.tilemap.finishInit(self.enemyManager)
@@ -53,6 +54,9 @@ class Game:
     self.ui = UI(self,)
 
     self.spaceHeld = False
+
+    self.itemManager.placeItem('fireball', (0, 0))
+    self.itemManager.placeItem('poisonball', (0, 50))
 
   def reGenerate(self,):
     self.player.pos = [0,0]
@@ -91,12 +95,10 @@ class Game:
     sys.exit()
 
   def run(self,):
-    fps = 60
+    fps = 90
     pygame.mouse.set_visible(False)
     while True:
       self.clock.tick(fps)
-      pygame.display.set_caption(str(self.clock.get_fps()))
-
       self.update()
       self.render()
 
@@ -166,8 +168,8 @@ class Game:
       if self.spaceHeld:
         for i in range(10):
           if random.random() < 0.75:
-            c = random.randint(0, 5)
             cs = ((25, 25, 60), (25, 60, 25), (60, 25, 25), (50, 5, 5), (10, 10, 100,), (25, 25, 25))
+            c = random.randint(0, len(cs) - 1)
             self.particleManager.addGlowingParticle(randomAngle(), self.player.pos, random.random() * 4, True, (255, 255, 255), random.random() * 10, random.random() < 0.25, 0, cs[c])
           # else:
             # self.particleManager.addParticle(randomAngle(), self.player.pos, random.random() * 4, True, (255, 255, 255), random.random() * 10, random.random() < 0.8, 0)
@@ -187,6 +189,7 @@ class Game:
 
     self.particleManager.update(self.tilemap, renderScroll, self.display)
     self.projectileManager.update(self.tilemap, self.enemyManager.enemies, self.player, self.particleManager)
+    self.itemManager.update()
     self.enemyManager.update(self.tilemap, self.particleManager, renderScroll, self.display.get_width(), self.display.get_height())
 
     self.player.render()

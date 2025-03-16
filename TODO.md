@@ -1,32 +1,13 @@
 ✔️
 ❌
 
----------------------------------------------THOUGHTS FROM THIS COMMIT (WHILE CODING)--------------------------------------------------------------
-1) Need to optimize enemy-projectile collision. More specifically, (less technically), how we 'update' enemies. We are updating them by renders (if not on screen, no update). A) That is bad. B) We need to be able to do something about apply damage. Iterating over all enemies for all damage cases is very high time complexity: For projectiles O(n*x) n is # enemies, x is number of projectiles. 
-  (go check out optimizations dont read all this)
-  Something that I have heard of a lot is called a quadtree. A quadtree is really not necessary for stuff like tile collision (O(1) is best), but for stuff like locating enemies near a projectile, it's king. Going through every enemy is O(n), using the quadtree is O(log n), we can just get close to the projectile in the tree and then check for collisions with those. Really, we could encapsulate every single thing that has collisions into the quadtree. But that is A) Unecceseary. B) Bad memory usage. I think that encapsulating general areas, and knowing the area we are looking for is fast enough. 
+---------------------------------------------THOUGHTS FROM THIS COMMIT (WHILE CODING)-------------------------------------------------------------
+1) Most likely going to give all entities 'inventories'. The player will have the only complex one, but enemies will have simple lists of effects that they can apply. This is here so that we can have enemies apply effects easier (ice enemy applies slow, instead of making a whole class for that, we just give an enemy an ice effect). 
 
-2) Loot and then how to apply damage via items:
-  a) what does loot need? A) Rarity. B) Type. C) ID. D) Effect. E) Potentcy. F) CD. G) Synergies. H) Synergy effects.
-    passive loot comes with conditions (sometimes).
-    e.g. hit 3 times in a row before doing something.
-    im wondering how youd code that, i guesss a class that handles that (maybe passiveItemCondition) (using the condition as a cd.)
-    can do it kinda like i handle jumps, so store 1 var (curCondition) and another (goalCondition)
-    then when calling applyEffect(), curCondition += 1 and if its goalCondition than we apply it.
-    if it doesnt come with a condition, then it will just always trigger (like a 3 frame cooldown.)
+2) Damage needs a more clean and consise way to be applied. Again, considering making a simple damage class. All entities can have this class and it can maybe just handle hp as a whole. It could manage applying damage (to its own hp stat), adding hp to itself, and maybe even applying damage to other things. It'd operate more as a 'healthManager' than a pure damage manager.
 
-    active loot usually comes with a cooldown, and then a input.
-    sometimes though active loot has the player actively do something for the effect to trigger.
+3) 
 
-  b) right now im thinking purely of items (like gungeons passive and active items).
-      im not thinking of stuff like companions or weapons. Those should probably have there own class.
-      Im also not thinking of this correctly at all.
-      loot shouldnt handle stuff at all really. Loot should have 2 things: 1 a location, 2 an item. The things im creating are items.
-      baseLoot should really just handle 2 things. 1) being picked up. 2) being rendered.
-  c) 1 main question, how would i apply effects? There are a few ways I could do it, I guess I could directly apply effects (so telling the item
-      to apply some effect).
-      or I could just do everything within player/enemy classes. I might want another class called DamageTakingEntity. This entity will recieve references to all sources of damage, and will apply damage as needed.
-      this would help solve another problem (the projectile optimizations). If the entity isnt being updated/rendered, then it wont check for collisions.
 
 old thinking:
   How can we effectively store and manage shaders (on the entity level)?
@@ -38,21 +19,21 @@ old thinking:
 
 ----------------------------------------------------WHAT IS ACCOMPLISHED THIS COMMIT---------------------------------------------------------
 DONE:
-  1) Discovered memory issue (1 gb after like 1 minute of running. Think its from the enemy system.) - wrong, its from surface caching in the tilemap system. The only reasonable way to solve it is the GPU, I hate how useful it is. The reason its impossible to fix is that the surface caching helps optimize a lot. Doing 200+ renders (each like 16x16) takes a lot longer than 1 surface thats the same dimensions as the screen. So caching a surface thats the size of the screen is expensive (memory wise). So the reason the GPU would fix it is that we wouldnt need to optimize via the surface. The gpu can do 200+ renders at once (using parallel processing), effectively accomplishing the same thing as the surface caching.
+1) Figured out how loot and inventory will work. Inventory has slots for passives, and then 1 active item. There will be no 'loot' class. Its all built into the item class. So items will have a function to apply themselves to something (in some way), and then a position in the world. If they are in the inventory they will work as loot, and once they enter the inventory they will work as items (actually applying themselves.)
 
-  2) Made various structures for loot.
-    Made a wrapper for effects (to combine them with items).
-    Made a small inventory system (gonna be re-made later).
+2) Added obstacle creation into precedural gen (not the best but it can be tweaked to sharpen, it feels a lot better though). 
 
-  3) Made projectiles use data (the same way enemies use them.)
+3) Added placing logic to items.
 
-  4) Made a class where projectiles can have an effect (and apply them)
+4) Added pickup logic to items. 
 
-  5) Refactored the damaging logic for projectiles. Instead of having the manager directly alter health, we send a command to the projectile to apply damage. This is useful for effects and honestly is a lot easier to read. The only issue is having particles and crap. Something we could do is just add another attribute in the enemy classes and call it like 'prevHp', once that isnt == to hp then we know we got hit. This logic will be CRUCIAL for several different aspects in the future.
+5) Threw the inventory into itemManager. This makes sense when you think about it, but it still may make MORE sense to put it directly into the player.
 
-  6) Also changed basegun. SO now instead of sending in like 7 attributes for the projectile, we send it the manager and a type of projectile. The manager uses that projectile type when shooting.
+Sharpen up how loot will be stored (mostly the inventory), and then clean up the functions in items and inventories and stuff.
 
------------------------------------------------ACTUAL TODO LIST------------------------------------------------------------------------------------
+(was watching inpractical jokers so the code might not be the best, review it!)
+
+-----------------------------------------------ACTUAL TODO LIST-----------------------------------------------------------------------------------
 1) refactor the base gun class. ✔️
   a) add crosshair to make it work ✔️
     i) requires a lot of other things to function, including UI
@@ -61,7 +42,7 @@ DONE:
       2. Bars (like rpg's)
 
 2) Actually complete the enemy class (shooting, taking damage) ✔️
-  a) approaches to handling damage ✔️
+  a) approaches to handling damage ✔️ (may need refactoring still.)
     i) give projectiles a list of 'targets' (could get hard to debug/read) ✔️ # needs to be changed probably.
       1. projectiles check for collisions with the targets, then directly alter their health
     ii) give entities a list of projectiles that are trying to hit them (could get kind of annoying to control)
@@ -71,7 +52,9 @@ DONE:
       2. Can apply status effects and shaders
       3. could increase time complexity (O(n) -> O(n^2))
     iv) have the game class directly handle damage (hard to work with)
-  WHAT I DID (for damage). So things that can apply damage will all have a designated manager (like projectileManger). The managers get passed all entities, and they handle damage.
+  --------------look here-----------------------
+  WHAT I DID (for damage). So things that can apply damage will all have a designated manager (like projectileManger). The managers get passed all 
+  entities, and they handle damage.
 
   b) let enemies shoot after a certain amount of time ✔️ (i just call gun shoot, and they shoot once they can (based on cd))
     i) Maybe have another gun class 'EnemyGun', inherits from baseGun and will shoot every so often.
@@ -92,14 +75,20 @@ DONE:
     i) start by making the actual effects, then a wrapper for them (to combine their functionality with items.) ✔️
   c) Now make some sort of SpecialProjectile class and add elemental effects. ✔️ (added poison and fire.)
 
-  d) loot class.
-    i) functionality to be picked up, added to inventory
+  d) loot class. (built into the item class)
+    i) functionality to be picked up, added to inventory ✔️ (built into inventory)
     ii) create rarity system.
-    iii) make a loot manager class
-      1. this will contain stuff like loot data
-      2. will basically manage all loot related things.
+
+  e) make a loot manager class
+    i) this will contain stuff like loot data
+    ii) will basically manage all loot related things.
   
 3.75) Maybe add delta time. Look at patato video on dt, he found a way to make it frame based instead of second based
+
+3.9) Generalize everything.
+  a) As ive been coding, ive been finding some inconsistencies (like massive inconsistencies). For example, projectiles and particles do timer -= 0.1 but stuff like effects do timer -= 1 (duration but u get the point). So im gonna have to go through and honestly make a sheet and write down everywhere that variables are modified using raw calculations (-=1 += 1 -= 0.1 += 0.1 stuff like that), and categorize them all. So particles doing timer -= 0.1 is visual effects, projectiles doing it is more-so efficiency/game design stuff.
+
+3.999999999999999) (final step before optimizing.) Finish game-loop. This boutta be monumental! TYLER YOU BETTER BE HERE WITH ME WHEN WE DO THIS
 
 4) Optimize
   a) Try compiling via Cython.
@@ -136,7 +125,7 @@ Additional behaviors: (for smarter enemies)
   1) Moving to cover
     a) if the enemies health is a bit low. Change the follow point to be behind cover and always move to it.
       i) once we get there stop and rest (slowly regen health)
-  
+
   2) Using traps? (possibility)
     a) If the enemy sees a trap that it can use it will use it on the player
       i) (could be moving an explosive barrel to the player)
@@ -145,4 +134,4 @@ Additional behaviors: (for smarter enemies)
     a) if enemy gets to npc first kill it.
 
 trap ideas:
-spikes.
+  spikes

@@ -20,7 +20,7 @@ class TileMap:
     self.cachedScreenTiles = {}
 
   def finishInit(self, enemyManager):
-    self.mapCreator = LabyrinthCreator(self.game, PHYSICS_TILES, enemyManager, self.tileSize) # will create labyrinths
+    self.mapCreator = LabyrinthCreator(self.game,) # will create labyrinths
     self.mapCreator.generate(PHYSICS_TILES, enemyManager, self.tileSize)
     self.tiles = self.mapCreator.tiles # grab tiles
 

@@ -22,8 +22,8 @@ class ProjectileManager:
   def getProjectileData(self, ):
     projectiles = {
       'normal': Projectile(self.game, math.pi, [0, 0], 2, True, 1, self, self.game.assets['baseProjectile'], 50, 'normal', 1),
-      'fire': EffectProjectile(self.game, math.pi, [0, 0], 2, True, 1, self, self.game.assets['baseProjectile'], 50, FireEffect(12, 1), 2),
-      'poison': EffectProjectile(self.game, math.pi, [0, 0], 2, True, 1, self, self.game.assets['baseProjectile'], 50, PoisonEffect(15, 0.1, 0.5), 2)
+      'fire': EffectProjectile(self.game, math.pi, [0, 0], 2, True, 1, self, self.game.assets['baseProjectile'], 50, FireEffect(200, 0.05), 2),
+      'poison': EffectProjectile(self.game, math.pi, [0, 0], 2, True, 1, self, self.game.assets['baseProjectile'], 50, PoisonEffect(360, 0.036, 0.25), 2)
     }
 
     return projectiles
@@ -86,9 +86,6 @@ class ProjectileManager:
     pSurf = projectile.getSurface()
     pos = projectile.getRenderPos()
     if eRect.collidepoint(pos) or eRect.collidepoint((pos[0] + pSurf.get_width(), pos[1] + pSurf.get_height())):
-
-      projectile.hit(entity)
-
       # add some particles (for emphasis of hitting something)
       for i in range(random.randint(2, 5)):
         c = random.randint(75, 255)

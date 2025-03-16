@@ -5,7 +5,7 @@ import random
 # ALL COORDINATES ARE IN TILE COORDINATES!
 class Walker():
   def __init__(self, pos, goalPos, limitSteps=False):
-    self.pos = pos
+    self.pos = list(pos)
     self.goalPos = goalPos
 
     # some walkers will only move a certain amount of times
@@ -74,7 +74,7 @@ class Walker():
     # This can change. Keep it > 25 and < 45 (50 would always pick desired direction, 25 would be the same as having no heuristic)
     # less then 25 would be the opposite of what we want, itd move away from the goal more often. This would be detrimental,
     # the algorithm using the walkers would run for way to long
-    heuristicValue = 35
+    heuristicValue = 30
     # this will set the weights for our heuristic.
     if goalDirection[0] != 'None':
       weights[goalDirection[0]] = heuristicValue

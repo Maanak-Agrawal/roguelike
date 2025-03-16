@@ -1,13 +1,11 @@
 from proceduralGen.walker import Walker
 from funcs import *
 
-from classManagers.enemyManager import EnemyManager
-
 from tileStuff.tile import Tile
 import random
 
 class LabyrinthCreator():
-  def __init__(self, game, physicsTiles, enemyManager, tileSize):
+  def __init__(self, game,):
     self.game = game
     # the points that the walkers will move towards (mostly)
     self.goalPoints = self.generatePoints()
@@ -19,7 +17,7 @@ class LabyrinthCreator():
   # these will get us the 4 points our walkers will use as the heuristics
   def generatePoints(self):
     # constant
-    MIN_DISTANCE = 66
+    MIN_DISTANCE = 100
 
     # start by generating a point that is near (0, 0)
     # also make sure that (0, 0 is included.)
@@ -32,7 +30,7 @@ class LabyrinthCreator():
     # so now generate 3 random points, and make sure that they are far enough away from all other points
     while len(points) < 4:
       good = True
-      point = (random.randint(startPos[0] - 100, startPos[0] + 100), random.randint(startPos[1] - 100, startPos[1] + 100))
+      point = (random.randint(startPos[0] - MIN_DISTANCE * 2, startPos[0] + MIN_DISTANCE * 2), random.randint(startPos[1] - MIN_DISTANCE * 2, startPos[1] + MIN_DISTANCE * 2))
       # check if this point is far enough away from all other points
       for point2 in points:
         if getDistance(point, point2) < MIN_DISTANCE:
@@ -58,7 +56,7 @@ class LabyrinthCreator():
     }
 
     # all the points that one or more walkers have reached
-    reachedPoints = []
+    reachedPoints = set()
 
     enemyPossibleSpawnPoints = set()
 
@@ -66,11 +64,11 @@ class LabyrinthCreator():
     create = True
     # the greater this is the less 'tunnels' youll see. Itll be more blocky and complete
     # I like 20-40 tho (its complete in the center with sections off the sides) (dont go above ~500)
-    WALKER_LIMIT = 30
-    WALKER_STEP_LIMIT = 100
+    WALKER_LIMIT = 300
+    WALKER_STEP_LIMIT = 500
 
     # the dimensions in which the tiles are created
-    tileDimension = (3, 2)
+    tileDimension = (4, 4)
 
     while create:
       # make sure that all the goal points have at least 1 walker attatched to them (should only trigger once)
@@ -133,7 +131,7 @@ class LabyrinthCreator():
           # delete the list of walkers with the same goal
           walkerDict[walker.goalPos].clear()
           # add the point to the reached ones.
-          reachedPoints.append(walker.goalPos)
+          reachedPoints.add(walker.goalPos)
           continue
         
         # checks if we are actually done creating.
@@ -148,23 +146,10 @@ class LabyrinthCreator():
             walkerDict[walker.goalPos].remove(walker)
           self.walkers.remove(walker)
 
-    # now generate enemies.
-    enemyClusterCount = 25
-    enemyCount = 250
 
-    enemies = ['baseEnemy', 'baseGunEnemy']
-    enemyPossibleSpawnPoints = list(enemyPossibleSpawnPoints)
-
-    for i in range(enemyClusterCount):
-      cPos = random.choice(enemyPossibleSpawnPoints)
-      enemyPossibleSpawnPoints.remove(cPos)
-
-      cPos = list(cPos)
-      cPos[0] *= tileSize
-      cPos[1] *= tileSize
-      for i in range(enemyCount // enemyClusterCount):
-        enemyManager.addEnemy(random.choice(enemies), cPos.copy())
-
+    self.autotile(physicsTiles)
+    self.obstacles()
+    self.addEnemies(tileSize, enemyManager, enemyPossibleSpawnPoints)
     self.autotile(physicsTiles)
 
   # this will go through the random assortment of tiles and make them follow (pre-determined) rules
@@ -182,4 +167,102 @@ class LabyrinthCreator():
           break
         else:
           # create a floor for now, traps will be a bit more complex (THIS WILL PROBABLY REMOVED WHEN FURTHER DEVELOPED)
-          tile.changeType('floor', physicsTiles)
+          pass
+
+  def obstacles(self,):
+    TOTAL_OBSTACLES = 150
+    obstaclePositions = set()
+    # find open areas (define dimensions and look for a percentage of tiles & the tiles that are floors)      
+    OPEN_AREA_DIMENSION = (25, 25)
+
+    WALKER_COUNT_LIMIT = 50
+    WALKER_STEP_LIMIT = 50
+    for i in range(TOTAL_OBSTACLES):
+      start = (0, 0)
+      tiles = 0
+      free = 0
+      pos = random.choice(list(self.tiles.keys()))
+      for x in range(OPEN_AREA_DIMENSION[0]):
+        for y in range(OPEN_AREA_DIMENSION[1]):
+          p = (pos[0] + x, pos[1] + y)
+          if (start == (0, 0)):
+            start = p
+          if p in self.tiles:
+            tiles += 1
+            if not self.tiles[p].solid:
+              free += 1
+ 
+      if tiles >= (OPEN_AREA_DIMENSION[0] * OPEN_AREA_DIMENSION[1]) - ((OPEN_AREA_DIMENSION[0] * OPEN_AREA_DIMENSION[1]) / 4):
+        if not (free >= tiles - (tiles / 20)):
+          continue
+      
+      # lay an obstacle
+      obstaclePositions.add(start)
+      points = [
+        start,
+        (start[0] + random.randint(OPEN_AREA_DIMENSION[0] - 10, OPEN_AREA_DIMENSION[0]), start[1]), # top right
+        (start[0], start[1] + random.randint(OPEN_AREA_DIMENSION[1] - 10, OPEN_AREA_DIMENSION[1])), # bottom left
+        (start[0] + random.randint(OPEN_AREA_DIMENSION[0] - 10, OPEN_AREA_DIMENSION[0]), start[1] + random.randint(OPEN_AREA_DIMENSION[1] - 10, OPEN_AREA_DIMENSION[1])), # bottom right
+      ]
+      # now we want to run walkers between these points:
+      goals = {
+        points[0]: [],
+        points[1]: [],
+        points[2]: [],
+        points[3]: [],
+      }
+
+      reached = set()
+      self.walkers = []
+      while (len(reached) < 4):
+        for p in goals:
+          if len(goals[p]) == 0:
+            w = Walker(p, p, False)
+            while (w.goalPos == w.pos):
+              w.pos = random.choice(points)
+            self.walkers.append(w)
+            goals[p].append(w)
+
+        for walker in self.walkers.copy():
+          if walker not in self.walkers:
+            continue
+          elif walker not in goals[walker.goalPos]:
+            self.walkers.remove(walker)
+            continue
+
+          if (walker.update() and len(self.walkers) <= WALKER_COUNT_LIMIT):
+            w = Walker(walker.pos.copy(), walker.goalPos, True)
+            goals[w.goalPos].append(w)
+            self.walkers.append(w)
+
+          if tuple(walker.pos) in self.tiles:
+            self.tiles.pop(tuple(walker.pos))
+            # self.tiles[tuple(walker.pos)] = Tile(self.game, tuple(walker.pos), self.game.assets['baseTile'], 'SPECIAL', 'SPECIAL') # to see how it works do this
+
+          if walker.stepsTaken >= WALKER_STEP_LIMIT:
+            self.walkers.remove(walker)
+            goals[walker.goalPos].remove(walker)
+            continue
+
+          if (walker.atGoalPoint()):
+            reached.add(walker.goalPos)
+            goals[walker.goalPos].clear()
+            self.walkers.remove(walker)
+            continue
+
+  def addEnemies(self, tileSize, enemyManager, enemyPossibleSpawnPoints):
+    # now generate enemies.
+    enemyClusterCount = 50
+    enemyCount = random.randint(int(enemyClusterCount * 5), enemyClusterCount * 15)
+
+    enemies = ['baseEnemy', 'baseGunEnemy']
+    enemyPossibleSpawnPoints = list(enemyPossibleSpawnPoints)
+
+    for i in range(enemyClusterCount):
+      cPos = random.choice(enemyPossibleSpawnPoints)
+      enemyPossibleSpawnPoints.remove(cPos)
+      cPos = list(cPos)
+      cPos[0] *= tileSize
+      cPos[1] *= tileSize
+      for i in range(enemyCount // enemyClusterCount):
+        enemyManager.addEnemy(random.choice(enemies), cPos.copy())

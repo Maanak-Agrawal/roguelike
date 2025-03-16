@@ -15,5 +15,5 @@ class EffectProjectile(Projectile):
 
   def update(self, tilemap):
     self.effect.update()
-    
+
     return super().update(tilemap)
