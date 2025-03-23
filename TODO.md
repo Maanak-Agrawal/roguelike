@@ -88,7 +88,7 @@ DONE:
   c) inventory
 
 
-3.5.1?) THIS IS HAPPENING IN THE MIDDLE OF LOOT SYSTEMS! We are revamping how damage works
+3.5.1?) THIS IS HAPPENING IN THE MIDDLE OF LOOT SYSTEMS! We are revamping how damage works ✔️
 
   We have added it into enemies and player, now integrate it into the effect systems.
 
