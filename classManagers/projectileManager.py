@@ -1,10 +1,11 @@
 import pygame
 import random
-from funcs import *
+import math
+import funcs
 from particles.projectile import Projectile
 from particles.effectProjectile import EffectProjectile
-
-from loot.items import FireEffect, PoisonEffect
+from loot.elementalEffects import Fire
+from damage.damageDealer import DamageDealer
 
 class ProjectileManager:
   def __init__(self, game):
@@ -21,9 +22,8 @@ class ProjectileManager:
 
   def getProjectileData(self, ):
     projectiles = {
-      'normal': Projectile(self.game, math.pi, [0, 0], 2, True, 1, self, self.game.assets['baseProjectile'], 50, 'normal', 1),
-      'fire': EffectProjectile(self.game, math.pi, [0, 0], 2, True, 1, self, self.game.assets['baseProjectile'], 50, FireEffect(200, 0.05), 2),
-      'poison': EffectProjectile(self.game, math.pi, [0, 0], 2, True, 1, self, self.game.assets['baseProjectile'], 50, PoisonEffect(360, 0.036, 0.25), 2)
+      'normal': Projectile(self.game, math.pi, [0, 0], 2, True, 1, 'pierce', self, self.game.assets['baseProjectile'], 50, 'normal', 1),
+      'fire': EffectProjectile(self.game, math.pi, [0, 0], 3, True, 1, 'fire', self, self.game.assets['baseProjectile'], 50, 'effect', 2, [Fire(260, None, DamageDealer('fire', 9/260),)])
     }
 
     return projectiles
@@ -81,25 +81,19 @@ class ProjectileManager:
     elif target == 'enemy':
       self.enemyDamagingProjectiles.append(p)
 
-  def checkDamage(self, projectile, entity, particleManager):
+  def checkDamage(self, projectile, entity):
     eRect = entity.getRect()
     pSurf = projectile.getSurface()
     pos = projectile.getRenderPos()
-    if eRect.collidepoint(pos) or eRect.collidepoint((pos[0] + pSurf.get_width(), pos[1] + pSurf.get_height())):
-      # add some particles (for emphasis of hitting something)
-      for i in range(random.randint(2, 5)):
-        c = random.randint(75, 255)
-        particleManager.addParticle(randomAngle(), pos, random.random() * 4, False, (c, c, c), random.random() * 6, random.random() < 0.25)
-      return True
 
-    return False
+    return eRect.collidepoint(pos) or eRect.collidepoint((pos[0] + pSurf.get_width(), pos[1] + pSurf.get_height()))
 
-  def update(self, tilemap, enemies, player, particleManager):
+  def update(self, tilemap, enemies, player):
     for projectile in self.enemyDamagingProjectiles.copy():
       killed = False
       projectile.render()
       for enemy in enemies:
-        if self.checkDamage(projectile, enemy, particleManager):
+        if self.checkDamage(projectile, enemy):
           # only remove the projectile if it doesnt have piercing
           projectile.hit(enemy)
           if projectile.piercing:
@@ -117,7 +111,7 @@ class ProjectileManager:
 
     for projectile in self.playerDamagingProjectiles.copy():
       projectile.render()
-      if self.checkDamage(projectile, player, particleManager):
+      if self.checkDamage(projectile, player):
         projectile.hit(player)
         if projectile.piercing:
           projectile.piercing -= 1

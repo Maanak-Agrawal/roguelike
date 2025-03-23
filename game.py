@@ -24,7 +24,7 @@ from ui.ui import UI
 class Game:
   def __init__(self,):
     # because python lacks the const keyword, use all caps to declare constants
-    SCREEN_WIDTH = 600
+    SCREEN_WIDTH = 900
     SCREEN_HEIGHT = SCREEN_WIDTH - SCREEN_WIDTH // 3
     # the viewport
     self.screen = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT), flags=pygame.OPENGL | pygame.DOUBLEBUF)
@@ -44,7 +44,7 @@ class Game:
     self.gunManager = GunCache(self)
 
     self.tilemap = TileMap(self, )
-    self.player = Player(self, (0, 0), (4, 14), self.assets['baseSprite'], BaseGun(self, self.assets['baseGun'], 12, self.gunManager, self.projectileManager, 'poison'))
+    self.player = Player(self, (0, 0), (4, 14), self.assets['baseSprite'], BaseGun(self, self.assets['baseGun'], 12, self.gunManager, self.projectileManager, 'fire'))
 
     self.enemyManager = EnemyManager(self)
     self.tilemap.finishInit(self.enemyManager)
@@ -95,7 +95,7 @@ class Game:
     sys.exit()
 
   def run(self,):
-    fps = 90
+    fps = 60
     pygame.mouse.set_visible(False)
     while True:
       self.clock.tick(fps)
@@ -133,6 +133,11 @@ class Game:
           if event.key == pygame.K_SPACE:
             self.spaceHeld = True
 
+          if event.key == pygame.K_0:
+            for e in self.enemyManager.enemies:
+              print(e)
+            print(len(self.enemyManager.enemies))
+
         if event.type == pygame.KEYUP:
           if event.key == pygame.K_w :
             self.player.releaseKey('w')
@@ -166,13 +171,13 @@ class Game:
             self.player.shooting = False
           
       if self.spaceHeld:
-        for i in range(10):
+        for i in range(15):
           if random.random() < 0.75:
             cs = ((25, 25, 60), (25, 60, 25), (60, 25, 25), (50, 5, 5), (10, 10, 100,), (25, 25, 25))
             c = random.randint(0, len(cs) - 1)
             self.particleManager.addGlowingParticle(randomAngle(), self.player.pos, random.random() * 4, True, (255, 255, 255), random.random() * 10, random.random() < 0.25, 0, cs[c])
-          # else:
-            # self.particleManager.addParticle(randomAngle(), self.player.pos, random.random() * 4, True, (255, 255, 255), random.random() * 10, random.random() < 0.8, 0)
+          else:
+            self.particleManager.addParticle(randomAngle(), self.player.pos, random.random() * 4, True, (255, 255, 255), random.random() * 10, random.random() < 0.8, 0)
 
   def update(self,):
     # moves the scroll in the direction of the player, smoothing out the closer it gets
@@ -183,12 +188,12 @@ class Game:
   def render(self,):
     self.display.fill((10, 10, 10))
     renderScroll = (int(self.scroll[0]), int(self.scroll[1]))
+
     self.tilemap.render(self.display, renderScroll)
     # because of how these managers work, handling updates and renders in 1 step is better. Its O(n^2) -> O(n)
     # This ^ will occur a lot, mostly across stuff like enemies where doing(for x in list: ... ) is required
-
     self.particleManager.update(self.tilemap, renderScroll, self.display)
-    self.projectileManager.update(self.tilemap, self.enemyManager.enemies, self.player, self.particleManager)
+    self.projectileManager.update(self.tilemap, self.enemyManager.enemies, self.player,)
     self.itemManager.update()
     self.enemyManager.update(self.tilemap, self.particleManager, renderScroll, self.display.get_width(), self.display.get_height())
 

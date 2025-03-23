@@ -1,5 +1,6 @@
-from loot.items import Item, ElementalItem, PoisonEffect, FireEffect
-from loot.inventory import ActualInventory
+from loot.elementalEffects import ElementalItem, Fire, Poison
+from loot.inventory import Inventory
+from damage.damageDealer import DamageDealer
 
 import pygame
 
@@ -8,13 +9,13 @@ class ItemManager:
     self.game = game
     self.items = []
     self.itemData = self.getItemData()
-    self.inventory = ActualInventory()
+    self.inventory = Inventory()
   
   def getItemData(self,):
     items = {
       # not actually a fireball (i wish)
-      'fireball': ElementalItem(self.game, 50, 'fireball', 'Shoots fireball', (0, 0), self.game.assets['baseProjectile'], 'active', FireEffect(260, 0.2)),
-      'poisonball': ElementalItem(self.game, 50, 'posionball', 'Shoots poisonball', (0, 0), self.game.assets['baseProjectile'], 'active', PoisonEffect(260, 0.015, 0.15))
+      'fireball': ElementalItem(self.game, 'common', 'fireball', 'nothing currently', (0, 0), self.game.assets['baseProjectile'], 'active', 300, Fire(260, None, DamageDealer('fire', 15/260))),
+      'poisonball': ElementalItem(self.game, 'rare', 'Poison Ball', 'nothing rn', (0,0,), self.game.assets['baseProjectile'], 'active', 300, Poison(480, None, DamageDealer('poison', 15/480), 0.5))
     }
 
     return items
@@ -31,3 +32,6 @@ class ItemManager:
   def update(self,):
     for item in self.items:
       item.update(pygame.key.get_pressed()[pygame.K_RSHIFT], self.inventory, self.game.player)
+      # if you wanna see how elemental effects work, uncomment this, run the game, then click 'e' (make sure theirs only 1 enemy and you can see it).
+      # if pygame.key.get_pressed()[pygame.K_e]:
+        # item.apply(self.game.enemyManager.enemies[0])

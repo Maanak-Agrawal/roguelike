@@ -47,13 +47,14 @@ class PhysicsEntity():
 
     # decrament the velocity (acceleration)
     if self.velocity[0] != 0:
-      self.velocity[0] = math.copysign(max(0, abs(self.velocity[0]) - 1), self.velocity[0])
+      self.velocity[0] = max(0, abs(self.velocity[0]) - 1) * (abs(self.velocity[0]) / self.velocity[0])
     if self.velocity[1] != 0:
-      self.velocity[1] = math.copysign(max(0, abs(self.velocity[1]) - 1), self.velocity[1])
+      self.velocity[1] = max(0, abs(self.velocity[1]) - 1) * (abs(self.velocity[1]) / self.velocity[1])
 
   # collisions are very simple (just read it)
   def xCollisions(self, frameMovement, tilemap,):
     entityRect = self.getRect()
+    collide = False
     # gets tiles that have collisions enabled
     for tile in tilemap.physicsTilesAround(self.pos,):
       tileRect = tile.getRect(tilemap.tileSize)
@@ -63,16 +64,21 @@ class PhysicsEntity():
         if frameMovement[0] < 0:
           self.collisions['left'] = True
           entityRect.left = tileRect.right
+          collide = True
           break
         # moving right so we collided to the left of the tile
         elif frameMovement[0] > 0:
           self.collisions['right'] = True
           entityRect.right = tileRect.left
+          collide = True
           break        
-    self.pos[0] = entityRect.x
+    
+    if collide:
+      self.pos[0] = entityRect.x
 
   def yCollisions(self, frameMovement, tilemap, ):
     entityRect = self.getRect()
+    collide = False
     # gets tiles with collisions
     for tile in tilemap.physicsTilesAround(self.pos,):
       tileRect = tile.getRect(tilemap.tileSize)
@@ -82,14 +88,17 @@ class PhysicsEntity():
         if frameMovement[1] < 0:
           self.collisions['top'] = True
           entityRect.top = tileRect.bottom
+          collide = True
           break
         # moving down and collided with the top of the tile
         elif frameMovement[1] > 0:
           self.collisions['bottom'] = True
           entityRect.bottom = tileRect.top
+          collide = True
           break
-
-    self.pos[1] = entityRect.y
+    
+    if collide:
+      self.pos[1] = entityRect.y
 
   def render(self,):
     # applies the flip (in the future we will need to get the image from the animation and then flip)

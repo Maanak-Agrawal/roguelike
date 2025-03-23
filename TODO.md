@@ -2,12 +2,29 @@
 ❌
 
 ---------------------------------------------THOUGHTS FROM THIS COMMIT (WHILE CODING)-------------------------------------------------------------
-1) Most likely going to give all entities 'inventories'. The player will have the only complex one, but enemies will have simple lists of effects that they can apply. This is here so that we can have enemies apply effects easier (ice enemy applies slow, instead of making a whole class for that, we just give an enemy an ice effect). 
+Mostly everthing has been smooth so far - i've found a key issue with the system. Damage can happen from wherever. This isnt much of an issue currently (since there arent many sources of damage), but i need to streamline the whole system.
+Having a damagableEntity along with a damageDealer class would be wise, the damagableEntity can store damageDealers and then apply them to itself. This has one main advantage - The entity actually knows whats damaging it.
 
-2) Damage needs a more clean and consise way to be applied. Again, considering making a simple damage class. All entities can have this class and it can maybe just handle hp as a whole. It could manage applying damage (to its own hp stat), adding hp to itself, and maybe even applying damage to other things. It'd operate more as a 'healthManager' than a pure damage manager.
+Using this approach, another issue arises - What if we have one item, and it has 2 damage sources? Yes we could just dispatch the damages from 2 seperate damageDealers, but again, this will get hard to debug if this is occuring in hundreds of places. Having a class handle this would be wise - we can just throw multiple damage dealers in a list and sum up their damages
 
-3) 
+Implementing all of the damage systems has been relatively easy. I've ran into a major roadblock though - Effects.
+Effects are a bit unique in the sense that they have their own unique effects they may apply. For example, an Ice effect may do 15 damage and apply a 50% slow.
+The current system can easily handle the damage - Just throw it in a damageDealer and then have it apply damage, but the slow is a bit more complex (since we dont want to have the effect directly alter the entity). 
+So what does the entity have to know in order to apply something? 1) The thing they are applying. 2) Where they are being 'applied' from (like the source, so bullet hit enemy, the source would be the Ice effect attached to the bullet). 3) How to apply it.
 
+I'm being stubborn. So i have a question, why do i need the effect to be applied from within the entity. The answer to that is that i don't. All we need to know is where the damage is coming from.
+Let's let the effect apply itself the same way it currently does. Boom, effect has been applied. We have effects inherit from damageDealer (if they do damage or not), if they do no damage we set damage to 0. BOOM, damage applied. Now lets talk about the source of damage, we have access to the source's type. BOOM, we know the source of damage! Now we have 2 things down, 1) Applying effect and damage. 2) Entity knows the source of the damage/effect.
+Now we have 1 final component, in roguelikes, often their is some kind of reaction to status effects. Usually in the form of a shader, but for now, since i need to overhaul my rendering pipeline, im planning on using particles as a reaction. So we just throw some particles on and BOOM! 1) Applying damage/effect DONE! 2) Knowing source of effect/damage DONE! 3) Reaction DONE!
+
+Ok i coded it up after like 2 hours.
+So another issue came up with not giving the entity the effect. So i was updating the effects through the projectile, so if the projectile disappears, the effect disappears. This is really bad because i can hit an entity, then technically the effect is applied, but its not triggering at all. Its just their.
+
+Im probably gonna just make a list in 'damagableEntities' and have it store effects that are being applied, this whole system as a whole is confusing enough. INSTEAD Of doing that, im just gonna mirror what i did for damage into effects.
+
+So CompositeDamageDealer is gonna be removed, it sounds good on the outside because thats how the player thinks about it (when you think about it from a player's POV the bow gets enchanted with fire and then the BOW does fire damage and arrow damage at once, the bow doesnt create an effect and just apply that to the player).
+
+So effectDealer - will store an effectType, and a duration. Functions -> ApplyEffect - takes in a modifier for the effect being applied (slow resistence or weakness) replaces get damage and will apply some effect (maybe a slow or charm)
+Then DamagableEntity will do most of the hard work. It will store a list of effects, and then every frame, it will reset its attributes (doing self.speed = self.baseSpeed for example), and then it will tell all the effects to apply themselves onto the player.
 
 old thinking:
   How can we effectively store and manage shaders (on the entity level)?
@@ -19,19 +36,21 @@ old thinking:
 
 ----------------------------------------------------WHAT IS ACCOMPLISHED THIS COMMIT---------------------------------------------------------
 DONE:
-1) Figured out how loot and inventory will work. Inventory has slots for passives, and then 1 active item. There will be no 'loot' class. Its all built into the item class. So items will have a function to apply themselves to something (in some way), and then a position in the world. If they are in the inventory they will work as loot, and once they enter the inventory they will work as items (actually applying themselves.)
+1) Discovered and fixed glitch where movement under 1 in entities not being processed. Since pygame.Rects dont let sub-pixel movement occur (they dont support floats), and in collision we always set the entities position to be the rects position, we were technically never moving (even though the game THINKS we ARE moving). Fix was to only set position IF a collision ACTUALLY happens.
 
-2) Added obstacle creation into precedural gen (not the best but it can be tweaked to sharpen, it feels a lot better though). 
+2) Slightly tweaked enemy placement in procedural generation.
 
-3) Added placing logic to items.
+3) Began reactoring damage (complete overhaul really). Damage will make a lot more sense now as it will be relatively 'centralized' (its gonna be handled through a few classes that share a few functions). 
 
-4) Added pickup logic to items. 
+4) Lots of art has been drawn (like 2 sprites or something but its a lot for me!), so spritesheet loading has been added.
 
-5) Threw the inventory into itemManager. This makes sense when you think about it, but it still may make MORE sense to put it directly into the player.
+5) Implemented new damage systems into damagableEntity. (players and enemies inherit form damagableEntity)
 
-Sharpen up how loot will be stored (mostly the inventory), and then clean up the functions in items and inventories and stuff.
+6) Refactored effects to fit in with new Damage Systems.
 
-(was watching inpractical jokers so the code might not be the best, review it!)
+7) Added new effect system into damagableEntity.
+
+8) Updated elementalItem to use the new effect system.
 
 -----------------------------------------------ACTUAL TODO LIST-----------------------------------------------------------------------------------
 1) refactor the base gun class. ✔️
@@ -68,7 +87,16 @@ Sharpen up how loot will be stored (mostly the inventory), and then clean up the
   b) chest
   c) inventory
 
-3.5) loot system (refactored):
+
+3.5.1?) THIS IS HAPPENING IN THE MIDDLE OF LOOT SYSTEMS! We are revamping how damage works
+
+  We have added it into enemies and player, now integrate it into the effect systems.
+
+3.5.2) THIS IS ALSO GONNA HAPPEN IN THE MIDDLE OF LOOT! Fix enemies in the procedural generation
+
+  they r bad, make them spawn a bit further away from walls (they litterally only spawn next to walls and it frustrates me!)
+
+3.5) loot system (refactored): TAKE BREAK FROM LOOT. FIND A BETTER WAY TO APPLY DAMAGE!
   a) make item class.✔️
     i) needs inventory ✔️(makeshift)
   b) make elemental effects ✔️
@@ -82,7 +110,7 @@ Sharpen up how loot will be stored (mostly the inventory), and then clean up the
   e) make a loot manager class
     i) this will contain stuff like loot data
     ii) will basically manage all loot related things.
-  
+
 3.75) Maybe add delta time. Look at patato video on dt, he found a way to make it frame based instead of second based
 
 3.9) Generalize everything.
@@ -95,16 +123,21 @@ Sharpen up how loot will be stored (mostly the inventory), and then clean up the
     i) this will automatically show ~1000x performance improvements.
     ii) If i spend some more time optimizing data types (e.g using ints instead of floats), then this will show crazy big improvements. I think i can hit 500 fps relatively easily if i spend a few months. Theres tons of Cython tutorials so those WILL help a lot.
 
-  b) Optimize renderIndividualImage (in shader class) // this will need to happen no matter what.
+  b) Fix list comprehension (traversal specifically)
+    i) Currently, when updating things like particles or enemies, we make a copy of the list and then iterate, this is very bad (memory wise), we can just go through in reverse order (which should help in theory)
+
+  c) Optimize renderIndividualImage (in shader class) // this will need to happen no matter what.
     i) its very very innefficient (since we go through an entire pipeline, like 50 times if we have 50 enemies.)
       (im kinda annoyed that i overlooked that, its the worst code ever.)
 
-  c) Make a quadTree or change how we store objects (like projectiles/enemies).
+  d) Make a quadTree or change how we store objects (like projectiles/enemies).
     i) quadtree would store the locations of everything in a tree structure (this will teach me a lot). This will be pretty hard to do, because when i think of a quad tree its confusing, the search ups would be O(log n) (which is pretty much the fastest you can get)
     ii) hashmap would essentially just store objects. So we do lists right now - enemies = [enemy1, enemy2]. It would change to be 
     enemies = {(65, 10): enemy1, (54, 28): enemy2}. This would be relatively easy to do since we just adjust hashmaps at the end of iterations.
 
-  d) optimize tile rendering even more
+    iii) Having a basic chunk system wouldnt be hard to create, but would help a lot. We basically just store objects in these chunks (along with wherever else they are already being stored. Now this will be horrible on memory but its gonna help a lot with collision_
+
+  e) optimize tile rendering even more
     i) its as efficient as it can get (rendering wise, unless we use the GPU).
     ii) very memory inefficient though. We are caching so much, neighboring tiles from a position, and all the tiles on screen at a given offset.
         we are currently storing the tiles directly, instead of doing that, we can just cache the tiles positions (in the dictionary), then when we use the cache we can just do tile = self.tiles[key] instead of doing for tile in cache: <code using the cache>

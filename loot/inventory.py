@@ -1,5 +1,5 @@
 # make a 'Null' item, it literally does nothing (literally.)
-class ActualInventory:
+class Inventory:
   def __init__(self,):
     self.passiveItems = []
     self.activeItem = None # turn into 'Null object'

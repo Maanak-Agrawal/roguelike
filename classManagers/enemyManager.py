@@ -3,8 +3,7 @@ from entities.baseGunEnemy import BaseGunEnemy
 
 from weapons.baseGun import BaseGun
 
-# the purpose here is mostly to help optimize a little bit.
-# we can reduce from O(n^2) -> O(n)
+# helps clean up code A LOT
 class EnemyManager:
   def __init__(self, game):
     self.game = game
@@ -13,8 +12,8 @@ class EnemyManager:
 
   def getEnemyData(self,):
     enemyData = {
-      'baseEnemy': BaseEnemy(self.game, (0 , 50), (4, 14), self.game.assets['baseSprite'], 'enemy', True, 4 * self.game.tilemap.tileSize, 1.5, 180, 30, 5, self.game.player),
-      'baseGunEnemy': BaseGunEnemy(self.game, (0 , 50), (4, 14), self.game.assets['baseSprite'], 'enemy', True, 4 * self.game.tilemap.tileSize, 1, 180, 30, 5, self.game.player, BaseGun(self.game, self.game.assets['baseGun'], 110, self.game.gunManager, self.game.projectileManager, 'normal')),
+      'baseEnemy': BaseEnemy(self.game, (0 , 0), (4, 14), self.game.assets['baseSprite'], 'enemy', 10, 0.5, True, 4 * self.game.tilemap.tileSize, 180, 30, self.game.player),
+      'baseGunEnemy': BaseGunEnemy(self.game, (0 , 0), (4, 14), self.game.assets['baseSprite'], 'enemy', 10, 0.5, True, 4 * self.game.tilemap.tileSize, 180, 30, self.game.player, BaseGun(self.game, self.game.assets['baseGun'], 110, self.game.gunManager, self.game.projectileManager, 'normal')),
     }
 
     return enemyData
@@ -25,7 +24,7 @@ class EnemyManager:
   def addEnemy(self, enemyID, pos):
     try:
       self.enemies.append(self.enemyData[enemyID].copy())
-      self.enemies[len(self.enemies) - 1].pos = pos
+      self.enemies[len(self.enemies) - 1].pos = list(pos)
       self.enemies[len(self.enemies) - 1].startPos = pos
     except:
       print('ENEMY ID ' + enemyID + ' DOES NOT EXIST!!!')

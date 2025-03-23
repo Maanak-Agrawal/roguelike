@@ -1,18 +1,15 @@
 import pygame
-from funcs import *
+import random
+import funcs
+import math
 
-from entities.physicsEntity import PhysicsEntity
+from entities.damagableEntity import DamagableEntity
 
-class BaseEnemy(PhysicsEntity):
+class BaseEnemy(DamagableEntity):
   # long parameter list, kinda a pain but its whatever
-  def __init__(self, game, pos, size, sprite, entityType, collision, detectionRadius, speed, chasingSteps, movementPauseLength, hp, targetEntity):
-    super().__init__(game, pos, size, sprite, entityType)
-
+  def __init__(self, game, pos, size, sprite, entityType, hp, speed, collision, detectionRadius, chasingSteps, movementPauseLength, targetEntity):
+    super().__init__(game, pos, size, sprite, entityType, hp, speed)
     self.detectionRadius = detectionRadius
-    self.speed = speed
-
-    self.hp = hp
-    self.prevHp = hp
 
     # how long the enemy will chase the player for
     self.chasingSteps = chasingSteps
@@ -32,7 +29,7 @@ class BaseEnemy(PhysicsEntity):
     self.action = 'patrol'
 
   def copy(self,):
-    return BaseEnemy(self.game, self.pos, self.size, self.sprite, self.type, self.collision, self.detectionRadius, self.speed, self.chasingSteps, self.movementPauseLength, self.hp, self.targetEntity)
+    return BaseEnemy(self.game, self.pos, self.size, self.sprite, self.type, self.hp, self.speed, self.collision, self.detectionRadius, self.chasingSteps, self.movementPauseLength, self.targetEntity)
 
   def hasLineOfSight(self, pos, tilemap):
     # this acts as accuracy. The higher it is the more accurate (but will take significantly longer)
@@ -57,12 +54,11 @@ class BaseEnemy(PhysicsEntity):
     return False # no LOS
 
   def posInRadius(self, pos):
-    return getDistance(self.pos, pos) <= self.detectionRadius
+    return funcs.getDistance(self.pos, pos) <= self.detectionRadius
 
   def getVelocity(self):
-
     if self.movementCD == 0 and self.remainingSteps > 0:
-      angle = getAngle(self.pos, self.targetPos)
+      angle = funcs.getAngle(self.pos, self.targetPos)
       vel = [math.cos(angle), math.sin(angle)]
       if vel[0] != 0:
         vel[0] = self.speed * abs(vel[0]) / vel[0]
@@ -90,19 +86,18 @@ class BaseEnemy(PhysicsEntity):
       self.chase()
 
     movement = self.getVelocity()
-    super().update(tilemap, movement, self.collisions)
+    super().update(tilemap, movement, True, particleManager)
 
-    if self.hp != self.prevHp:
+    if self.wasDamaged():
       for i in range(4):
         c = random.randint(0, 85)
-        particleManager.addParticle(randomAngle(), self.pos, random.random() * 3, False, (c*2, c*2, c*2), max(3, random.random() * 6), False)      
-    if self.hp <= 0:
+        particleManager.addParticle(funcs.randomAngle(), self.pos, random.random() * 3, False, (c*2, c*2, c*2), max(3, random.random() * 6), False)      
+    if self.dead():
       for i in range(12):
         c = random.randint(0, 125)
-        particleManager.addParticle(randomAngle(), self.pos, random.random() * 3, False, (c*2, c/2, c/2), max(3, random.random() * 6), False)
+        particleManager.addParticle(funcs.randomAngle(), self.pos, random.random() * 3, False, (c*2, c/2, c/2), max(3, random.random() * 6), False)
       return True
     
-    self.prevHp = self.hp
     return False
 
   def render(self,):
@@ -129,16 +124,19 @@ class BaseEnemy(PhysicsEntity):
     # patrol around our starting position
     if self.remainingSteps == 0:
       self.targetPos = ((self.startPos[0] + random.randint(-32, 32), self.startPos[1] + random.randint(-32, 32)))
-      self.setRemainingSteps(int(getDistance(self.pos, self.targetPos)) // 2)
+      self.setRemainingSteps(int(funcs.getDistance(self.pos, self.targetPos)) // 2)
 
   def aware(self,):
     # move around very little
     if self.remainingSteps == 0:
       self.targetPos = ((self.startPos[0] + random.randint(-16, 16), self.startPos[1] + random.randint(-16, 16)))
-      self.setRemainingSteps(int(getDistance(self.pos, self.targetPos)) // 2)
+      self.setRemainingSteps(int(funcs.getDistance(self.pos, self.targetPos)) // 2)
 
   def chase(self):
     if self.remainingSteps == 0:
       self.targetPos = self.targetEntity.pos
       self.setRemainingSteps(self.chasingSteps)
 
+
+  def __str__(self,):
+    return f'Enemy {self.type}, Size: {self.size} Hp: {self.hp}, Pos: {self.pos}, Collision: {self.collision} DetectionRadius: {self.detectionRadius}, Speed: {self.speed}, ChasingSteps: {self.chasingSteps}, MovementPauseLength: {self.movementPauseLength}, Target: {self.targetEntity}'

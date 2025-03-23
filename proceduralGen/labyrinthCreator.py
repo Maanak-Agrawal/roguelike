@@ -253,16 +253,17 @@ class LabyrinthCreator():
   def addEnemies(self, tileSize, enemyManager, enemyPossibleSpawnPoints):
     # now generate enemies.
     enemyClusterCount = 50
-    enemyCount = random.randint(int(enemyClusterCount * 5), enemyClusterCount * 15)
-
     enemies = ['baseEnemy', 'baseGunEnemy']
     enemyPossibleSpawnPoints = list(enemyPossibleSpawnPoints)
 
     for i in range(enemyClusterCount):
+      enemyCount = random.randint(1, 6)
       cPos = random.choice(enemyPossibleSpawnPoints)
       enemyPossibleSpawnPoints.remove(cPos)
       cPos = list(cPos)
+      cPos[0] += random.randint(-3, 3)
+      cPos[1] += random.randint(-3, 3)
       cPos[0] *= tileSize
       cPos[1] *= tileSize
-      for i in range(enemyCount // enemyClusterCount):
+      for i in range(enemyCount):
         enemyManager.addEnemy(random.choice(enemies), cPos.copy())
