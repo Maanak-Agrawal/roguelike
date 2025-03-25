@@ -7,8 +7,8 @@ from entities.damagableEntity import DamagableEntity
 
 class BaseEnemy(DamagableEntity):
   # long parameter list, kinda a pain but its whatever
-  def __init__(self, game, pos, size, sprite, entityType, hp, speed, collision, detectionRadius, chasingSteps, movementPauseLength, targetEntity):
-    super().__init__(game, pos, size, sprite, entityType, hp, speed)
+  def __init__(self, game, pos, size, sprite, entityType, hp, speed, iFrames, collision, detectionRadius, chasingSteps, movementPauseLength, targetEntity):
+    super().__init__(game, pos, size, sprite, entityType, hp, speed, iFrames)
     self.detectionRadius = detectionRadius
 
     # how long the enemy will chase the player for
@@ -29,7 +29,7 @@ class BaseEnemy(DamagableEntity):
     self.action = 'patrol'
 
   def copy(self,):
-    return BaseEnemy(self.game, self.pos, self.size, self.sprite, self.type, self.hp, self.speed, self.collision, self.detectionRadius, self.chasingSteps, self.movementPauseLength, self.targetEntity)
+    return BaseEnemy(self.game, self.pos, self.size, self.animation, self.type, self.maxHp, self.baseSpeed, self.iFrames, self.collision, self.detectionRadius, self.chasingSteps, self.movementPauseLength, self.targetEntity)
 
   def hasLineOfSight(self, pos, tilemap):
     # this acts as accuracy. The higher it is the more accurate (but will take significantly longer)
@@ -99,10 +99,6 @@ class BaseEnemy(DamagableEntity):
       return True
     
     return False
-
-  def render(self,):
-    img = pygame.transform.flip(self.sprite, self.flip, False)
-    self.game.renderNormalSprite(img, self.pos,)
 
   def setRemainingSteps(self, steps):
     if self.remainingSteps == 0:

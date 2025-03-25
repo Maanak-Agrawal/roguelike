@@ -73,11 +73,14 @@ class ParticleManager:
       # excecute normal renders as we go (and do all the special ones at the end.)
       if particle.type == 'glowing':
         pSurf = (self.getCachedSurf(particle.color, particle.timer, particle.outlined, particle.glowColor))
-        surf.blit(pSurf[0], (int((particle.pos[0] - pSurf[0].get_width() // 2) - renderScroll[0]), int((particle.pos[1] - pSurf[0].get_height() // 2)) - renderScroll[1]))
-        blendRenders.append((pSurf[1], (int((particle.pos[0] - pSurf[1].get_width() // 2) - renderScroll[0]), int((particle.pos[1] - pSurf[1].get_height() // 2) - renderScroll[1]))))
+        # surf.blit(pSurf[0], (int((particle.pos[0] - pSurf[0].get_width() // 2) - renderScroll[0]), int((particle.pos[1] - pSurf[0].get_height() // 2)) - renderScroll[1]))
+        self.game.renderNormalSprite(pSurf[0], particle.pos)
+        # blendRenders.append((pSurf[1], (int((particle.pos[0] - pSurf[1].get_width() // 2) - renderScroll[0]), int((particle.pos[1] - pSurf[1].get_height() // 2) - renderScroll[1]))))
+        blendRenders.append((pSurf[1], (particle.pos[0] - renderScroll[0], particle.pos[1]  - renderScroll[1])))
       else:
         pSurf = self.getCachedSurf(particle.color, particle.timer, particle.outlined)
-        surf.blit(pSurf, (int((particle.pos[0] - pSurf.get_width() // 2) - renderScroll[0]), int((particle.pos[1] - pSurf.get_height() // 2)) - renderScroll[1]))
+        self.game.renderNormalSprite(pSurf, particle.pos)
+        # surf.blit(pSurf, (int((particle.pos[0] - pSurf.get_width() // 2) - renderScroll[0]), int((particle.pos[1] - pSurf.get_height() // 2)) - renderScroll[1]))
 
       if particle.update(tilemap,):
         if particle.depth < 5:

@@ -107,7 +107,7 @@ class LabyrinthCreator():
           pos = (walker.pos[0] + x, walker.pos[1])
           # only create new tiles - do not override old tiles.
           if pos not in self.tiles:
-            t = (Tile(self.game, pos, self.game.assets['baseTile'], 'floor', physicsTiles))
+            t = (Tile(self.game, pos, self.game.assets['groundTile']['base'], 'floor', physicsTiles))
             self.tiles[pos] = t
             if random.random() < 0.125:
               enemyPossibleSpawnPoints.add(pos)
@@ -116,7 +116,7 @@ class LabyrinthCreator():
           pos = (walker.pos[0], walker.pos[1] + y)
           # only create new tiles - do not override old tiles.
           if pos not in self.tiles:
-            t = (Tile(self.game, pos, self.game.assets['baseTile'], 'floor', physicsTiles))
+            t = (Tile(self.game, pos, self.game.assets['groundTile']['base'], 'floor', physicsTiles))
             self.tiles[pos] = t
             if random.random() < 0.125:
              enemyPossibleSpawnPoints.add(pos)

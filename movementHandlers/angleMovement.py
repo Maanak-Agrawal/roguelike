@@ -1,4 +1,5 @@
 import math
+import pygame
 
 # moves using trigonometric functions
 class AngleMovement():
@@ -18,6 +19,8 @@ class AngleMovement():
   def getRenderPos(self,):
     return self.pos
 
+  def getSurf(self,):
+    pass
 
   def update(self, tilemap, ):
     # move by velocity
@@ -27,10 +30,11 @@ class AngleMovement():
     # check for collisions
     if self.collision:
       pos = self.getRenderPos()
+      rect = pygame.Rect(self.pos, self.getSurf().get_size())
       for tile in tilemap.physicsTilesAround(pos):
         tileRect = tile.getRect(tilemap.tileSize)
         # check if the rectangle collides with a point (big optimization when compared to rect to rect collision)
-        if tileRect.collidepoint(pos):
+        if tileRect.colliderect(rect):
           if self.velocity[0] < 0:
             self.collideNormal[0] = 1       # we move to the left and collide to the right
           elif self.velocity[0] > 0:

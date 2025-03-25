@@ -22,8 +22,8 @@ class ProjectileManager:
 
   def getProjectileData(self, ):
     projectiles = {
-      'normal': Projectile(self.game, math.pi, [0, 0], 2, True, 1, 'pierce', self, self.game.assets['baseProjectile'], 50, 'normal', 1),
-      'fire': EffectProjectile(self.game, math.pi, [0, 0], 3, True, 1, 'fire', self, self.game.assets['baseProjectile'], 50, 'effect', 2, [Fire(260, None, DamageDealer('fire', 9/260),)])
+      'normal': Projectile(self.game, math.pi, [0, 0], 2, True, 1, 'pierce', self, self.game.assets['redBullet']['small'], 50, 'normal', 1),
+      'fire': EffectProjectile(self.game, math.pi, [0, 0], 3, True, 1, 'fire', self, self.game.assets['redBullet']['small'], 50, 'effect', 2, [Fire(260, None, DamageDealer('fire', 9/260),)])
     }
 
     return projectiles
@@ -83,7 +83,7 @@ class ProjectileManager:
 
   def checkDamage(self, projectile, entity):
     eRect = entity.getRect()
-    pSurf = projectile.getSurface()
+    pSurf = projectile.getSurf()
     pos = projectile.getRenderPos()
 
     return eRect.collidepoint(pos) or eRect.collidepoint((pos[0] + pSurf.get_width(), pos[1] + pSurf.get_height()))

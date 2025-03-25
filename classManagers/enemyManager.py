@@ -12,8 +12,8 @@ class EnemyManager:
 
   def getEnemyData(self,):
     enemyData = {
-      'baseEnemy': BaseEnemy(self.game, (0 , 0), (4, 14), self.game.assets['baseSprite'], 'enemy', 10, 0.5, True, 4 * self.game.tilemap.tileSize, 180, 30, self.game.player),
-      'baseGunEnemy': BaseGunEnemy(self.game, (0 , 0), (4, 14), self.game.assets['baseSprite'], 'enemy', 10, 0.5, True, 4 * self.game.tilemap.tileSize, 180, 30, self.game.player, BaseGun(self.game, self.game.assets['baseGun'], 110, self.game.gunManager, self.game.projectileManager, 'normal')),
+      'baseEnemy': BaseEnemy(self.game, (0 , 0), self.game.assets['mage']['run'].img().get_size(), self.game.assets['mage']['run'].copy(), 'mage', 10, 0.5, 4, True, 4 * self.game.tilemap.tileSize, 180, 30, self.game.player),
+      'baseGunEnemy': BaseGunEnemy(self.game, (0 , 0), self.game.assets['mage']['run'].img().get_size(), self.game.assets['mage']['run'].copy(), 'mage', 10, 0.5, 4, True, 4 * self.game.tilemap.tileSize, 180, 30, self.game.player, BaseGun(self.game, self.game.assets['gun']['pistol'], 110, self.game.gunManager, self.game.projectileManager, 'normal')),
     }
 
     return enemyData

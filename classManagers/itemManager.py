@@ -14,8 +14,8 @@ class ItemManager:
   def getItemData(self,):
     items = {
       # not actually a fireball (i wish)
-      'fireball': ElementalItem(self.game, 'common', 'fireball', 'nothing currently', (0, 0), self.game.assets['baseProjectile'], 'active', 300, Fire(260, None, DamageDealer('fire', 15/260))),
-      'poisonball': ElementalItem(self.game, 'rare', 'Poison Ball', 'nothing rn', (0,0,), self.game.assets['baseProjectile'], 'active', 300, Poison(480, None, DamageDealer('poison', 15/480), 0.5))
+      'fireball': ElementalItem(self.game, 'common', 'fireball', 'nothing currently', (0, 0), self.game.assets['redBullet']['small'], 'active', 300, Fire(260, None, DamageDealer('fire', 15/260))),
+      'poisonball': ElementalItem(self.game, 'rare', 'Poison Ball', 'nothing rn', (0,0,), self.game.assets['redBullet']['small'], 'active', 300, Poison(480, None, DamageDealer('poison', 15/480), 0.5))
     }
 
     return items

@@ -16,7 +16,6 @@ class ElementalItem(Item):
     super().inventoryUpdate()
 
   def apply(self, entity):
-    print(self.curCd)
     if self.curCd  == 0:
       entity.addEffect(self.effect.copy(entity))
       self.curCd = self.cd
@@ -58,7 +57,6 @@ class Fire(EffectDealer):
   def __init__(self, dur, entity, damageDealer):
     super().__init__('fire', dur, entity)
     self.damageDealer = damageDealer
-
 
   def copy(self, entity):
     return Fire(self.dur, entity, self.damageDealer)

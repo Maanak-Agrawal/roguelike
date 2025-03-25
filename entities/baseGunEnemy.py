@@ -3,13 +3,13 @@ from entities.baseEnemy import BaseEnemy
 import random
 
 class BaseGunEnemy(BaseEnemy):
-  def __init__(self, game, pos, size, sprite, entityType, hp, speed, collision, detectionRadius, chasingSteps, movementPauseLength, targetEntity, gun):
-    super().__init__(game, pos, size, sprite, entityType, hp, speed, collision, detectionRadius,  chasingSteps, movementPauseLength, targetEntity)
+  def __init__(self, game, pos, size, sprite, entityType, hp, speed, iFrames, collision, detectionRadius, chasingSteps, movementPauseLength, targetEntity, gun):
+    super().__init__(game, pos, size, sprite, entityType, hp, speed, iFrames, collision, detectionRadius,  chasingSteps, movementPauseLength, targetEntity)
     self.gun = gun
     self.gun.setEntity(self,)
 
   def copy(self,):
-    return BaseGunEnemy(self.game, self.pos, self.size, self.sprite, self.type, self.hp, self.speed, self.collision, self.detectionRadius, self.chasingSteps, self.movementPauseLength, self.targetEntity, self.gun.copy())
+    return BaseGunEnemy(self.game, self.pos, self.size, self.animation, self.type, self.maxHp, self.baseSpeed, self.iFrames, self.collision, self.detectionRadius, self.chasingSteps, self.movementPauseLength, self.targetEntity, self.gun.copy())
 
   def update(self, tilemap, particleManager):
     p = None

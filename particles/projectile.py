@@ -16,9 +16,8 @@ class Projectile(AngleMovement, DamageDealer):
   def copy(self,):
     return Projectile(self.game, self.angle, self.pos.copy(), self.speed, self.collision, self.damage, self.damageType, self.manager, self.image, self.timer, self.type, self.piercing)
 
-  def getRenderPos(self):
-    surf = self.manager.getCachedSurface(self.image, funcs.radianToDegree(self.angle))
-    return (int(self.pos[0] + surf.get_width() // 2), int(self.pos[1] + surf.get_height() // 2))
+  def getSurf(self):
+    return self.manager.getCachedSurface(self.image, funcs.radianToDegree(self.angle))
 
   # hit as in like hit an entity (if that makes sense)
   def hit(self, entity):
@@ -28,10 +27,9 @@ class Projectile(AngleMovement, DamageDealer):
     self.timer -= 0.1
     return AngleMovement.update(self, tilemap, ) or self.timer <= 0
 
-  def getSurface(self,):
-    return self.manager.getCachedSurface(self.image, funcs.radianToDegree(self.angle))
 
   # we render using the center of the sprite. So adjust accordingly.
   def render(self,):
-    surf = self.getSurface()
-    self.game.renderNormalSprite(surf, (self.pos[0] + surf.get_width() // 2, self.pos[1] + surf.get_height() // 2))
+    surf = self.getSurf()
+    self.game.renderNormalSprite(surf, self.pos)
+    # self.game.renderNormalSprite(surf, (self.pos[0] + surf.get_width() // 2, self.pos[1] + surf.get_height() // 2))

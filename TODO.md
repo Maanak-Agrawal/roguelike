@@ -2,29 +2,9 @@
 ❌
 
 ---------------------------------------------THOUGHTS FROM THIS COMMIT (WHILE CODING)-------------------------------------------------------------
-Mostly everthing has been smooth so far - i've found a key issue with the system. Damage can happen from wherever. This isnt much of an issue currently (since there arent many sources of damage), but i need to streamline the whole system.
-Having a damagableEntity along with a damageDealer class would be wise, the damagableEntity can store damageDealers and then apply them to itself. This has one main advantage - The entity actually knows whats damaging it.
-
-Using this approach, another issue arises - What if we have one item, and it has 2 damage sources? Yes we could just dispatch the damages from 2 seperate damageDealers, but again, this will get hard to debug if this is occuring in hundreds of places. Having a class handle this would be wise - we can just throw multiple damage dealers in a list and sum up their damages
-
-Implementing all of the damage systems has been relatively easy. I've ran into a major roadblock though - Effects.
-Effects are a bit unique in the sense that they have their own unique effects they may apply. For example, an Ice effect may do 15 damage and apply a 50% slow.
-The current system can easily handle the damage - Just throw it in a damageDealer and then have it apply damage, but the slow is a bit more complex (since we dont want to have the effect directly alter the entity). 
-So what does the entity have to know in order to apply something? 1) The thing they are applying. 2) Where they are being 'applied' from (like the source, so bullet hit enemy, the source would be the Ice effect attached to the bullet). 3) How to apply it.
-
-I'm being stubborn. So i have a question, why do i need the effect to be applied from within the entity. The answer to that is that i don't. All we need to know is where the damage is coming from.
-Let's let the effect apply itself the same way it currently does. Boom, effect has been applied. We have effects inherit from damageDealer (if they do damage or not), if they do no damage we set damage to 0. BOOM, damage applied. Now lets talk about the source of damage, we have access to the source's type. BOOM, we know the source of damage! Now we have 2 things down, 1) Applying effect and damage. 2) Entity knows the source of the damage/effect.
-Now we have 1 final component, in roguelikes, often their is some kind of reaction to status effects. Usually in the form of a shader, but for now, since i need to overhaul my rendering pipeline, im planning on using particles as a reaction. So we just throw some particles on and BOOM! 1) Applying damage/effect DONE! 2) Knowing source of effect/damage DONE! 3) Reaction DONE!
-
-Ok i coded it up after like 2 hours.
-So another issue came up with not giving the entity the effect. So i was updating the effects through the projectile, so if the projectile disappears, the effect disappears. This is really bad because i can hit an entity, then technically the effect is applied, but its not triggering at all. Its just their.
-
-Im probably gonna just make a list in 'damagableEntities' and have it store effects that are being applied, this whole system as a whole is confusing enough. INSTEAD Of doing that, im just gonna mirror what i did for damage into effects.
-
-So CompositeDamageDealer is gonna be removed, it sounds good on the outside because thats how the player thinks about it (when you think about it from a player's POV the bow gets enchanted with fire and then the BOW does fire damage and arrow damage at once, the bow doesnt create an effect and just apply that to the player).
-
-So effectDealer - will store an effectType, and a duration. Functions -> ApplyEffect - takes in a modifier for the effect being applied (slow resistence or weakness) replaces get damage and will apply some effect (maybe a slow or charm)
-Then DamagableEntity will do most of the hard work. It will store a list of effects, and then every frame, it will reset its attributes (doing self.speed = self.baseSpeed for example), and then it will tell all the effects to apply themselves onto the player.
+So we are now implementing proper enemy placement in the procedural generation.
+How do i want enemies to be placed (from a design prespective)?
+^ nevermind, i was working on the animations (and fixing them). Im probably gonna actually add autoTiling in my next commit and then move onto proper enemy placement
 
 old thinking:
   How can we effectively store and manage shaders (on the entity level)?
@@ -36,21 +16,15 @@ old thinking:
 
 ----------------------------------------------------WHAT IS ACCOMPLISHED THIS COMMIT---------------------------------------------------------
 DONE:
-1) Discovered and fixed glitch where movement under 1 in entities not being processed. Since pygame.Rects dont let sub-pixel movement occur (they dont support floats), and in collision we always set the entities position to be the rects position, we were technically never moving (even though the game THINKS we ARE moving). Fix was to only set position IF a collision ACTUALLY happens.
+1) Got spriteSheetLoader working! (its broken)
 
-2) Slightly tweaked enemy placement in procedural generation.
+2) Implemented animation! EVERYTHING BROKE!!!! (fun!)
 
-3) Began reactoring damage (complete overhaul really). Damage will make a lot more sense now as it will be relatively 'centralized' (its gonna be handled through a few classes that share a few functions). 
+3) Removed renderShadedSprite for 2 main reasons. 1) its extremely inefficient. 2) It doesnt let colorkeys happen properly, and it also flips everything for some reason. I didnt notice this since the old sprites were the same upside down as they were right side up.
 
-4) Lots of art has been drawn (like 2 sprites or something but its a lot for me!), so spritesheet loading has been added.
+4) Fixed spriteSheetLoader
 
-5) Implemented new damage systems into damagableEntity. (players and enemies inherit form damagableEntity)
-
-6) Refactored effects to fit in with new Damage Systems.
-
-7) Added new effect system into damagableEntity.
-
-8) Updated elementalItem to use the new effect system.
+5) Added animation changing logic into player.
 
 -----------------------------------------------ACTUAL TODO LIST-----------------------------------------------------------------------------------
 1) refactor the base gun class. ✔️
@@ -71,9 +45,6 @@ DONE:
       2. Can apply status effects and shaders
       3. could increase time complexity (O(n) -> O(n^2))
     iv) have the game class directly handle damage (hard to work with)
-  --------------look here-----------------------
-  WHAT I DID (for damage). So things that can apply damage will all have a designated manager (like projectileManger). The managers get passed all 
-  entities, and they handle damage.
 
   b) let enemies shoot after a certain amount of time ✔️ (i just call gun shoot, and they shoot once they can (based on cd))
     i) Maybe have another gun class 'EnemyGun', inherits from baseGun and will shoot every so often.
@@ -89,14 +60,27 @@ DONE:
 
 
 3.5.1?) THIS IS HAPPENING IN THE MIDDLE OF LOOT SYSTEMS! We are revamping how damage works ✔️
-
+  Damage basically has a class now (DamageDealer), and then damagableEntity can take a damageDealer and then it can basically apply that damage to itself.
   We have added it into enemies and player, now integrate it into the effect systems.
 
-3.5.2) THIS IS ALSO GONNA HAPPEN IN THE MIDDLE OF LOOT! Fix enemies in the procedural generation
+adding the spritsheet and animations broke everything... FIX EVERYTHING!
+List of broken stuff:
+  1) Collision - its like 10 rn (going to bed in a few minutes) The fix to this is adjusting the size variable in the constructurs. The old sprites had sizes of 4, 14. Now the sizes have changed. Get the average width and heights from the sprites and store it. I'd write it down somewhere in this file to store it for later use (on the mage whenever its actually being used as an enemy).
+  2) Particle rendering - i think we need to render by the actual position instead of the center position now.   
+  3) The actual animations are broken (spritesheet loader is messed up somewhere) - idk (this is the main issue, debug the spritesheetLoader)-remove first blue pixel (and let index start at 0). order is completely messed up. I think have blue happen at the end instead of the beginning.
+  4) Self.flip not being set properly (only noticed now). - probably an incorrect == sign instead of >=/<= FIXED!
+  5) Particle and projectile collision broken - something about rendering from center and the angleMovement class is probably messed up.
 
+  SPRITESHEET FIXES - so i think that one, we hit blue too early. An example is the transition from 'player' 'hit' to 'mage' 'run'.
+  I think i hit that green red blue pixel, i see the red, i make an animation (before adding the last frame of 'hit'), and then i see the blue, so i go from 'player' to 'mage' and then i see green so i finally add it into the animation frames, and then i continue on and do the rest of 'mage' 'run' (probably ignoring the last frame again). Im sure this is happening with 'player' 'idle' -> 'player' 'run' and i just cant notice it.
+  So i think the fix to what i just described is just tweaking the order around. Maybe we can check for green pixels and add the image first, and then we can check if we see the other colors (i dont think the order for the other colors matters much). This should fix it since now we will - See green, check if we need to add an image, add an image, and then we can check for yellow and red, create an animation if we need to then, and then finally do blue pixel checks at the end.
+  Lets run through a test (just the player idle -> player run). 1) We see a green pixel. Now prevGreen is something - no creating an image yet though. 2) We see the red pixel - now we know we are in an animation and that we need to add images to a list. 3) We see a blue pixel, so we incrament - THIS IS WRONG! (i think i just remove the first blue pixel in the spritesheet). 4) We do our next green create an an image, store it in the list. THIS REPEATS LIKE 3 TIMES UNTIL WE SEE THE FIRST 'run' FRAME. 5) We see the pixels just before 'run'. We see green. So we store the last frame of 'idle'. 6) We see red, now we know to create an animation (and that we are in an animation still) - create the animation and add it. 7) We continue onto the 'run' animation.
+
+
+3.5.2) THIS IS ALSO GONNA HAPPEN IN THE MIDDLE OF LOOT! Fix enemies in the procedural generation
   they r bad, make them spawn a bit further away from walls (they litterally only spawn next to walls and it frustrates me!)
 
-3.5) loot system (refactored): TAKE BREAK FROM LOOT. FIND A BETTER WAY TO APPLY DAMAGE!
+3.5) loot system (refactored):
   a) make item class.✔️
     i) needs inventory ✔️(makeshift)
   b) make elemental effects ✔️
@@ -151,6 +135,13 @@ DONE:
   b) and the rest we have the knowledge on how to do.
 
 5) Save data
+
+6) Polish
+
+  a) Death effects to enemies. 
+    i) We can tint red (make a red surf with alpha and then blend via RGBA_ADD when blitting, and then blit that onto the display)
+    ii) We can shoot particles made up of the image's color (get color by using Pygame.Surface.get_at()), this isnt too efficient though.
+
 
 
 Smarter enemies ideas:

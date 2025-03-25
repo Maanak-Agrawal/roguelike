@@ -5,3 +5,4 @@ class DamageDealer:
 
   def getDamage(self, damagableEnity):
     return self.damage
+ 

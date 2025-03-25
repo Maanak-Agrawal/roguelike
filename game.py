@@ -2,12 +2,15 @@
 import pygame, sys
 from funcs import *
 
+from damage.damageDealer import DamageDealer
+
 from entities.player import Player
 
 from shader.shaderProgram import ShaderProgram
 
 from utils.text import Font
 from utils.imageLoading import *
+from utils.spritesheetLoader import getAssets
 
 from tileStuff.tilemap import TileMap
 
@@ -32,7 +35,7 @@ class Game:
     self.display = pygame.Surface((SCREEN_WIDTH // 2, SCREEN_HEIGHT // 2),)
     self.clock = pygame.time.Clock()
 
-    self.assets = self.loadAssets()
+    self.assets = getAssets(loadImage('/images/spritesheet/dungeonTilesetSpritesheet.png'))
 
     self.shaderProgram = ShaderProgram(self)
     self.font = Font(self)
@@ -44,7 +47,7 @@ class Game:
     self.gunManager = GunCache(self)
 
     self.tilemap = TileMap(self, )
-    self.player = Player(self, (0, 0), (4, 14), self.assets['baseSprite'], BaseGun(self, self.assets['baseGun'], 12, self.gunManager, self.projectileManager, 'fire'))
+    self.player = Player(self, (0, 0), self.assets['player']['idle'].img().get_size(), self.assets['player']['idle'].copy(), BaseGun(self, self.assets['gun']['pistol'], 12, self.gunManager, self.projectileManager, 'fire'))
 
     self.enemyManager = EnemyManager(self)
     self.tilemap.finishInit(self.enemyManager)
@@ -65,16 +68,6 @@ class Game:
     self.projectileManager.reset()
     self.enemyManager.reset()
     self.tilemap.reset(self.enemyManager)
-
-  def loadAssets(self,):
-    assets = {
-      'baseTile': loadImage('/images/makeshiftSprites/unloaded tile.png'),
-      'baseSprite': loadImage('/images/makeshiftSprites/unloaded character.png'),
-      'baseGun': loadImage('/images/makeshiftSprites/unloaded gun.png'),
-      'baseProjectile': loadImage('/images/makeshiftSprites/blue projectile.png')
-    }
-    
-    return assets
 
   def renderShadedSprite(self, image, pos, grayscale=False, blur=False, tints=(False, False, False)):
     # get the offset and then render via the shaders
@@ -108,6 +101,9 @@ class Game:
         if event.type == pygame.KEYDOWN:
           if event.key == pygame.K_ESCAPE:
             self.quitGame()
+
+          if event.key == pygame.K_m:
+            self.player.addDamage(DamageDealer('COMMAND', 1.0))
 
           if event.key == pygame.K_r:
             self.reGenerate()
@@ -183,7 +179,7 @@ class Game:
     # moves the scroll in the direction of the player, smoothing out the closer it gets
     self.scroll[0] += (self.player.pos[0]  - self.display.get_width() // 2 - self.scroll[0]) / 15
     self.scroll[1] += (self.player.pos[1]  - self.display.get_height() // 2 - self.scroll[1]) / 15
-    self.player.update(self.tilemap, self.ui.crosshair.getGameCoord(), not pygame.key.get_pressed()[pygame.K_LSHIFT])
+    self.player.update(self.tilemap, self.ui.crosshair.getGameCoord(), not pygame.key.get_pressed()[pygame.K_LSHIFT], self.particleManager)
 
   def render(self,):
     self.display.fill((10, 10, 10))

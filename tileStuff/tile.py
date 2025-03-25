@@ -21,7 +21,7 @@ class Tile(): # has a lot of base systems and helper functions, this isnt doing 
     c = (145, 0, 0) if self.solid else (4, 8, 2)
     if self.type == 'SPECIAL':
       c = (255, 255, 255)
-    self.game.renderNormalSprite(self.img, (self.pos[0] * tileSize, self.pos[1] * tileSize), True, c)
+    self.game.renderNormalSprite(self.img, (self.pos[0] * tileSize, self.pos[1] * tileSize), False, c)
 
   def getRect(self, tileSize):
     return pygame.Rect(self.pos[0] * tileSize, self.pos[1] * tileSize, tileSize, tileSize)

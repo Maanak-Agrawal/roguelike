@@ -1,21 +1,18 @@
 from funcs import *
-import math
 
-
-# WILL SLIGHTLY CHANGE ONCE WE HAVE ANIMATIONS IN (subclasses will not see any changes (assuming animations are always supplied here))
 
 class PhysicsEntity():
-  def __init__(self, game, pos, size, sprite, entityType):
+  def __init__(self, game, pos, size, animation, entityType):
     self.game = game
     self.pos = list(pos)
     self.size = size
-    # this will probably be gone once animations are in
-    self.sprite = sprite
     self.type = entityType
     self.flip = False
     # this acts as acceleration, not actual velocity
     self.velocity = [0,0]
-    # we will add animation and action stuff (to handle animation) here later
+
+    self.animation = animation
+    self.anim = 'idle'
 
     # this maybe useful for subclasses (when handling ai and not humans)
     self.collisions = {'left': False, 'right': False, 'top': False, 'bottom': False}
@@ -23,6 +20,14 @@ class PhysicsEntity():
   # used in collisions (gets a pygame Rect)
   def getRect(self,):
     return pygame.Rect(self.pos[0], self.pos[1], self.size[0], self.size[1])
+
+  def setAnim(self, anim):
+    if self.anim != anim:
+      if anim in self.game.assets[self.type]:
+        self.anim = anim
+        self.animation = self.game.assets[self.type][self.anim].copy()
+      else:
+        raise AttributeError(f'ENTITY {self.type} HAD NO ANIMATION: {anim}')
 
   # moves and handles collisions  
   def update(self, tilemap, movement=(0,0), collision=True,):
@@ -35,6 +40,7 @@ class PhysicsEntity():
     # handles movement and collisions in 2 steps to enable wall slide (and other nice things)
     self.pos[0] += frameMovement[0]
     if frameMovement[0] != 0 and collision:
+      self.flip = movement[0] < 0
       self.xCollisions(frameMovement, tilemap,)
 
     self.pos[1] += frameMovement[1]
@@ -42,8 +48,9 @@ class PhysicsEntity():
       self.yCollisions(frameMovement, tilemap,)
 
     # used when rendering to make sure that the entity is facing the right way
-    self.flip == movement[0] > 0
-    # cycle animation here (will code this later)
+
+
+    self.animation.update()
 
     # decrament the velocity (acceleration)
     if self.velocity[0] != 0:
@@ -101,8 +108,7 @@ class PhysicsEntity():
       self.pos[1] = entityRect.y
 
   def render(self,):
-    # applies the flip (in the future we will need to get the image from the animation and then flip)
-    img = pygame.transform.flip(self.sprite, self.flip, False)
-
+    # applies the flip
+    img = pygame.transform.flip(self.animation.img(), self.flip, False)
     # renders using a central render function
     self.game.renderNormalSprite(img, self.pos)

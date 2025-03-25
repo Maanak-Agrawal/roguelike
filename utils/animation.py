@@ -19,6 +19,9 @@ class Animation():
     self.pauseDuration = pauseDuration
     self.unPauseTimer = 0
 
+  def copy(self,):
+    return Animation(self.frames, self.frameDuration, self.loop, self.paused, self.pauseFrame, self.pauseDuration)
+
   def update(self,):
     if self.paused:
       # check if the pause is done
@@ -49,5 +52,6 @@ class Animation():
     return self.frames[int(self.frameTimer / self.frameDuration)]
  
 
-
+  def __str__(self,):
+    return f'Frames: {self.frames}, FrameDuration: {self.frameDuration}, TotalDuration: {self.frameDuration * len(self.frames)}, Loop: {self.loop}, '
 
