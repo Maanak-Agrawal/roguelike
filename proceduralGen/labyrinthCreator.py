@@ -147,34 +147,22 @@ class LabyrinthCreator():
           self.walkers.remove(walker)
 
 
-    self.autotile(physicsTiles)
+    self.fixTileTypes(physicsTiles)
     self.obstacles()
     self.addEnemies(tileSize, enemyManager, enemyPossibleSpawnPoints)
-    self.autotile(physicsTiles)
+    self.fixTileTypes(physicsTiles)
 
-  # this will go through the random assortment of tiles and make them follow (pre-determined) rules
-  def autotile(self, physicsTiles):
-    # start with defining the rules for having walls (on the borders)
-    # will have an assortment of offsets
-    # checks if theres a tile at that offset (on each tile) and if there isnt one at any of them make a wall
-    wallRules = ((1, 0), (-1, 0), (0, 1), (0, -1))
-    for loc in self.tiles:
-      tile = self.tiles[loc]
-      for neighbor in wallRules:
-        if (loc[0] + neighbor[0], loc[1] + neighbor[1]) not in self.tiles:
-          # we need a wall here
-          tile.changeType('wall', physicsTiles)
-          break
-        else:
-          # create a floor for now, traps will be a bit more complex (THIS WILL PROBABLY REMOVED WHEN FURTHER DEVELOPED)
-          pass
+    self.cullFloorWalls()
+    self.autoTile(physicsTiles)
+    for _ in range(5):
+      self.cullFloorWalls()
+    self.autoTile(physicsTiles)
 
   def obstacles(self,):
-    TOTAL_OBSTACLES = 150
+    TOTAL_OBSTACLES = 75
     obstaclePositions = set()
     # find open areas (define dimensions and look for a percentage of tiles & the tiles that are floors)      
-    OPEN_AREA_DIMENSION = (25, 25)
-
+    OPEN_AREA_DIMENSION = (50, 50)
     WALKER_COUNT_LIMIT = 50
     WALKER_STEP_LIMIT = 50
     for i in range(TOTAL_OBSTACLES):
@@ -236,8 +224,8 @@ class LabyrinthCreator():
             self.walkers.append(w)
 
           if tuple(walker.pos) in self.tiles:
-            self.tiles.pop(tuple(walker.pos))
-            # self.tiles[tuple(walker.pos)] = Tile(self.game, tuple(walker.pos), self.game.assets['baseTile'], 'SPECIAL', 'SPECIAL') # to see how it works do this
+            # self.tiles.pop(tuple(walker.pos))
+            self.tiles[tuple(walker.pos)] = Tile(self.game, tuple(walker.pos), self.game.assets['groundTile']['base'], 'wall', 'wall') # to see how it works do this
 
           if walker.stepsTaken >= WALKER_STEP_LIMIT:
             self.walkers.remove(walker)
@@ -267,3 +255,187 @@ class LabyrinthCreator():
       cPos[1] *= tileSize
       for i in range(enemyCount):
         enemyManager.addEnemy(random.choice(enemies), cPos.copy())
+
+  def fixTileTypes(self, physicsTiles):
+    # start with defining the rules for having walls (on the borders)
+    # will have an assortment of offsets
+    # checks if theres a tile at that offset (on each tile) and if there isnt one at any of them make a wall
+    wallRules = ((1, 0), (-1, 0), (0, 1), (0, -1))
+    for loc in self.tiles:
+      tile = self.tiles[loc]
+      for neighbor in wallRules:
+        if (loc[0] + neighbor[0], loc[1] + neighbor[1]) not in self.tiles:
+          # we need a wall here
+          tile.changeType('wall', physicsTiles)
+          break
+    
+    shifts = [(1, 0), (-1, 0), (0, 1), (0, -1)]
+    for loc in self.tiles.copy():
+      neighbor = 0
+      for shift in shifts:
+        newLoc = (loc[0] + shift[0], loc[1] + shift[1])
+        if newLoc in self.tiles:
+          neighbor += 1      
+      if neighbor <= 1:
+        self.tiles.pop(loc)
+
+  def autoTile(self, physicsTiles):
+    # cull 'useless' walls
+    self.cullUselessWalls()
+
+    # flat tops
+    self.makeBorderWallTops(physicsTiles)
+
+    # external corners
+    self.makeExternalWallTiles(physicsTiles)
+
+    # internal corners
+    self.makeInternalWallTiles()
+
+  # ALL OF THE FOLLOWING ARE AUTOTILING FUNCTIONS
+  def cullUselessWalls(self,):
+    for loc in self.tiles.copy():
+      if (self.tiles[loc].type != 'wall'):
+        continue
+
+      count = 0
+      for shift in [(-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, -1)]:
+        newLoc = (loc[0] + shift[0], loc[1] + shift[1])
+        if (newLoc in self.tiles):
+          if (self.tiles[newLoc].type == 'wall'):
+            count += 1
+
+      if (count > 5 or count < 2):
+        self.tiles.pop(loc)
+
+  # corrects the images of walls:
+  def makeBorderWallTops(self, physicsTiles):
+    wallBorderToAllTiles = {
+      # this is mainly gonna be the top, left, right, and bottom ones (since they have the most complex rules to them)
+      tuple(sorted([(0, -1), (-1, 0)])): self.game.assets['wallTop']['top'], # left below -> wall 
+      tuple(sorted([(0, -1), (1, 0)])): self.game.assets['wallTop']['top'], # right below -> wall
+      tuple(sorted([(0, -1), (-1, 0), (1, 0)])): self.game.assets['wallTop']['top'], # right left below -> wall
+
+      tuple(sorted([(0, 1), (-1, 0)])): self.game.assets['wallTop']['bottom'], # left top -> wall
+      tuple(sorted([(0, 1), (1, 0)])): self.game.assets['wallTop']['bottom'], # right top -> wall
+      tuple(sorted([(0, 1), (-1, 0), (1, 0)])): self.game.assets['wallTop']['bottom'], # right left top -> wall
+
+      tuple(sorted([(1, 0), (0, 1)])): self.game.assets['wallTop']['left'], # top right
+      tuple(sorted([(1, 0), (0, -1)])): self.game.assets['wallTop']['left'], # bottom right
+      tuple(sorted([(1, 0), (0, 1), (0, -1)])): self.game.assets['wallTop']['left'], # top bottom right
+
+      tuple(sorted([(-1, 0), (0, 1)])): self.game.assets['wallTop']['right'],
+      tuple(sorted([(-1, 0), (0, -1)])): self.game.assets['wallTop']['right'],
+      tuple(sorted([(-1, 0), (0, 1), (0, -1)])): self.game.assets['wallTop']['right'],
+    }
+    # Flat border checks
+    for loc in self.tiles:
+      neighbors = []
+      for shift in tuple(sorted([(1, 0), (-1, 0), (0, 1), (0, -1)])):
+        newLoc = (loc[0] + shift[0], loc[1] + shift[1])
+        if newLoc in self.tiles:
+          neighbors.append(shift)
+
+      if tuple(neighbors) in wallBorderToAllTiles:
+        tile = self.tiles[loc]        
+        tile.img = wallBorderToAllTiles[tuple(neighbors)]
+        tile.changeType('wall', physicsTiles)
+
+  def makeExternalWallTiles(self, physicsTiles):
+    externalCornerRules = {
+      tuple(sorted([(0, 1), (-1, 0)])): self.game.assets['sharpTurnWallTop']['topRight'],
+      tuple(sorted([(0, 1), (1, 0)])): self.game.assets['sharpTurnWallTop']['topLeft'],
+      tuple(sorted([(0, -1), (-1, 0)])): self.game.assets['sharpTurnWallTop']['bottomRight'],
+      tuple(sorted([(0, -1), (1, 0)])): self.game.assets['sharpTurnWallTop']['bottomLeft'],
+    }
+    modded = []
+    for loc in self.tiles:
+      neighbors = []
+      for shift in tuple(sorted([(1, 0), (-1, 0), (0, 1), (0, -1)])):
+        newLoc = (loc[0] + shift[0], loc[1] + shift[1])
+        if newLoc in self.tiles:
+          if self.tiles[newLoc].type == 'wall':
+            neighbors.append(shift)
+      
+      if tuple(neighbors) in externalCornerRules:
+        tile = self.tiles[loc]        
+        tile.img = externalCornerRules[tuple(neighbors)]
+        modded.append(tile)
+
+    for tile in modded:
+      tile.changeType('wall', physicsTiles)
+      # tile.type = 'SPECIAL'
+
+    modded.clear()
+
+  def makeInternalWallTiles(self):
+    internalCornerRules = {
+      tuple(sorted([(0, 1), (-1, 0)])): self.game.assets['smallTurnWallTop']['topRight'],
+      tuple(sorted([(0, 1), (1, 0)])): self.game.assets['smallTurnWallTop']['topLeft'],
+      tuple(sorted([(0, -1), (-1, 0)])): self.game.assets['smallTurnWallTop']['bottomRight'],
+      tuple(sorted([(0, -1), (1, 0)])): self.game.assets['smallTurnWallTop']['bottomLeft'],
+    }
+
+    for loc in self.tiles.copy():
+      if self.tiles[loc].type != 'wall':
+        continue
+      wallNeighbors = []
+      floorNeighbors = []
+      for shift in tuple(sorted([(0, 1), (0, -1), (1, 0), (-1, 0)])):
+        newLoc = (loc[0] + shift[0], loc[1] + shift[1])
+
+        if newLoc in self.tiles:
+          if self.tiles[newLoc].type == 'wall':
+            wallNeighbors.append(shift)
+            continue
+          if self.tiles[newLoc].type == 'floor':
+            floorNeighbors.append(shift)
+            continue
+      
+      wallXCount = 0
+      wallYCount = 0
+      for shift in wallNeighbors:
+        if (shift[1] != 0):            
+          wallYCount += 1
+          continue
+
+        if (shift[0] != 0):
+          wallXCount += 1
+          continue
+
+      floorXCount = 0
+      floorYCount = 0
+      for shift in floorNeighbors:
+        if (shift[1] != 0):            
+          floorYCount += 1
+          continue
+
+        if (shift[0] != 0):
+          floorXCount += 1
+          continue
+
+      if wallXCount == 1 and wallYCount == 1: # we are at a corner.
+        if floorXCount == 0 and floorYCount == 0:
+          # make sure the wall isnt a sharp wall. If it is then its invalid.
+          kill = False
+          for name in self.game.assets['sharpTurnWallTop']:
+            img = self.game.assets['sharpTurnWallTop'][name]
+            if self.tiles[loc].img == img:
+              self.tiles.pop(loc)
+              kill = True
+              break
+          if kill:
+            continue
+          self.tiles[loc].img = internalCornerRules[tuple(wallNeighbors)]
+
+  # floor-walls are tiles that are identified as 'walls', but dont fit into the wall category within autotiling.
+  def cullFloorWalls(self):
+    # useless comment here!
+    for loc in self.tiles.copy():
+      tile = self.tiles[loc]
+      if not tile.solid:
+        continue
+
+      if tile.img == self.game.assets['groundTile']['base']:
+        self.tiles.pop(loc)
+

@@ -51,8 +51,6 @@ class DamagableEntity(PhysicsEntity):
       if effectDealer.update(self.modifiers):
         self.effects.remove(effectDealer)
 
-    if self.type == 'player':
-      print(self.curIFrame)
     if self.curIFrame == 0:
       if self.damages:
         self.curIFrame = self.iFrames

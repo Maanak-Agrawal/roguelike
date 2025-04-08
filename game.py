@@ -27,8 +27,11 @@ from ui.ui import UI
 class Game:
   def __init__(self,):
     # because python lacks the const keyword, use all caps to declare constants
-    SCREEN_WIDTH = 900
-    SCREEN_HEIGHT = SCREEN_WIDTH - SCREEN_WIDTH // 3
+    # SCREEN_WIDTH = 640 * 2
+    # SCREEN_HEIGHT = 320 * 2
+
+    SCREEN_WIDTH = 720
+    SCREEN_HEIGHT = SCREEN_WIDTH // 2
     # the viewport
     self.screen = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT), flags=pygame.OPENGL | pygame.DOUBLEBUF)
     # so make a surface (canvas) that is half the size of our viewport. This is a technique to help enlarge the pixel art (and make it stand out)
@@ -78,7 +81,7 @@ class Game:
     offsettedPos = (pos[0] - int(self.scroll[0]), pos[1] - int(self.scroll[1]))
     self.display.blit(image, offsettedPos, special_flags=flags)
     if outlined:
-      pygame.draw.rect(self.display, outlineColor, pygame.Rect(offsettedPos[0], offsettedPos[1], image.get_width(), image.get_height()), 1)
+      pygame.draw.rect(self.display, outlineColor, pygame.Rect(offsettedPos[0], offsettedPos[1], image.get_width() - 1, image.get_height() - 1), 1)
 
   def fblits(self, render, flags=0):
     self.display.fblits(render, flags)
@@ -182,7 +185,8 @@ class Game:
     self.player.update(self.tilemap, self.ui.crosshair.getGameCoord(), not pygame.key.get_pressed()[pygame.K_LSHIFT], self.particleManager)
 
   def render(self,):
-    self.display.fill((10, 10, 10))
+    self.display.fill((20, 20, 20))
+    # self.display.fill((255, 255, 255))
     renderScroll = (int(self.scroll[0]), int(self.scroll[1]))
 
     self.tilemap.render(self.display, renderScroll)

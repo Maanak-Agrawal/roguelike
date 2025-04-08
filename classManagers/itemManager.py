@@ -34,4 +34,4 @@ class ItemManager:
       item.update(pygame.key.get_pressed()[pygame.K_RSHIFT], self.inventory, self.game.player)
       # if you wanna see how elemental effects work, uncomment this, run the game, then click 'e' (make sure theirs only 1 enemy and you can see it).
       # if pygame.key.get_pressed()[pygame.K_e]:
-        # item.apply(self.game.enemyManager.enemies[0])
+      #   item.apply(self.game.enemyManager.enemies[0])

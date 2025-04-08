@@ -12,7 +12,7 @@ class UI():
 
     # also render them (not implemented just yet)
     surf = pygame.Surface((math.pi * 4,math.pi * 4))
-    pygame.draw.circle(surf, (0, 255, 0), (surf.get_width() // 2, surf.get_height() // 2), 2)
+    pygame.draw.circle(surf, (255, 255, 255), (surf.get_width() // 2, surf.get_height() // 2), 2)
     surf.set_colorkey((0, 0, 0))
     surf.convert_alpha()
     pos = self.crosshair.getGameCoord()

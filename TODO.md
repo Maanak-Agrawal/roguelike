@@ -5,6 +5,41 @@
 So we are now implementing proper enemy placement in the procedural generation.
 How do i want enemies to be placed (from a design prespective)?
 ^ nevermind, i was working on the animations (and fixing them). Im probably gonna actually add autoTiling in my next commit and then move onto proper enemy placement
+autotiling is gonna be a PAIN
+
+OK THIS IS A INCREDIBLY ANNOYING!
+Identifying normal borders isnt too hard. - that was easy
+Identifying corners is the bad part. Theres to many cases to account for when it comes to corners. Im able to find the sharp turn ones relatively easy, i need to figure out how to find internal (small) corners.
+
+So internal corners have some criteria:
+
+1) 2 perpendicular walls
+  a) this isnt enough though, most borders fit into that criteria already.
+    i. If we have (0, 0), (-1, 0), (1, 0), then (0, 0) technically has 2 perpendicular walls (-1, 0) and (1, 0).
+  
+  b) we could figure out some other way to say something is 'perpendicular'. we could look at (0, 0), and then look above it, and to the left/right. If it has a SINGLE tile on the x and y axis, then it is an internal corner. The issue with this is that its the EXACT same criteria for a sharp corner. So we need some other things too!
+
+  c) Sharp corners have floor tiles bordering them... they have 2 tiles (one on each axis), and then they SHOULD have floor tiles NEAR it. Internal corners shouldnt. If we look at a tile, and it has 1 tile on each axis, and then NO floor tiles in the 4 cardinal directions, then we have an internal corner!
+
+2) Differientiate internal and external.
+  A) Internal - have exactly 1 tile on each axis. External - have exactly 1 WALL tile on each axis, and then they should have at LEAST 1 other tile on another direction (cardinal)
+
+So that worked perfectly actually!
+The issue now is that we have TOO many walls being made (and most of them are useless!). We have our wall border, which is working fine, but the we also have a bunch of wierd tiles inside that add a lot of thickness to the walls. I need a way to cull those walls. 
+
+This isnt an issue that is arising within autotiling. Autotiling doesnt add any tiles. It just removes a few tiles (if they are useless), and then it also changes the way the tiles look (without editting their positions). The issue is coming from the algorithm being used to A) Identify walls and B) To make obstacles
+
+Obstacles are being made in a clever but messy way. It works essentially the same way the procedural generation works (the base map generation at least). We find a free space within the map, then we have 4 goal points, and then send walkers through the points. Every position the walkers move over is deleted (the tile). This is clever because it creates good looking obstacles. Its messy because its relying on patterns within chaos.
+
+The best way to fix the obstacle issue is relatively simple. The idea is to store all the positions that the walkers delete, then go through these positions, we should be able to identify 'gaps' in these positions. e.g. (0, 0), (2, 0). We can see (0, 0) -> (2, 0) is a 2 coordinate jump (so we gloss over (1, 0) and there may be a loose tile in the obstacle). If we go through the gaps and remove them from the dictionary then that SHOULD fix the issue im having.
+
+The only hard part about this is determining which directions to 'look' in. Normally when looking for relationships with other tiles i can just use 4 cardinal directions, that wont work... I have to look towards the center only. If we have 4 points (0, 0), (25, 0), (0, 25), (25, 25), we cant go to (0, 0) and look towards (-100, 0), its outside of the obstacle so culling tiles there is horrible and will mess the algorithm up. We'd have to look at the position (0, 0), and then find the corner furthest away using distance formula. Wed find (25, 25). We should be able to find the difference between the points (wed get -25, -25), and then normalize and reverse the size (just make it -1, -1, and then 1, 1).
+
+I guess thats kinda dumb though. We could just find the outline of the obstacle and then BFS through and cull all tiles?
+Lets say we have outlines = (0, 0), (1, 0), (-1, 0), if we go to (0, 1), we should be able to see that we have a neighbor in the outlines list - (0, 0), so here we'd just replace (0, 0) - this would cause some unintended behavior with gentle corners though. Say we have (0, 0), (1, 0), (1, 1), (2, 1) - here we'd want to keep (1, 0) as a tile (and outline), because its gonna end up being a gentle corner. How do we identify that?
+
+Im happy with it for now its not perfect by any means, but its good enough for now. I completely fixed it, i dont want to get burnt out (which is happening right now), so im going to move onto non-procedural generation stuff
+
 
 old thinking:
   How can we effectively store and manage shaders (on the entity level)?
@@ -16,15 +51,8 @@ old thinking:
 
 ----------------------------------------------------WHAT IS ACCOMPLISHED THIS COMMIT---------------------------------------------------------
 DONE:
-1) Got spriteSheetLoader working! (its broken)
 
-2) Implemented animation! EVERYTHING BROKE!!!! (fun!)
-
-3) Removed renderShadedSprite for 2 main reasons. 1) its extremely inefficient. 2) It doesnt let colorkeys happen properly, and it also flips everything for some reason. I didnt notice this since the old sprites were the same upside down as they were right side up.
-
-4) Fixed spriteSheetLoader
-
-5) Added animation changing logic into player.
+1) Added wall tops to procedural generation - not working perfectly but getting burnt out so going to move on!
 
 -----------------------------------------------ACTUAL TODO LIST-----------------------------------------------------------------------------------
 1) refactor the base gun class. ✔️
@@ -64,20 +92,11 @@ DONE:
   We have added it into enemies and player, now integrate it into the effect systems.
 
 adding the spritsheet and animations broke everything... FIX EVERYTHING!
-List of broken stuff:
-  1) Collision - its like 10 rn (going to bed in a few minutes) The fix to this is adjusting the size variable in the constructurs. The old sprites had sizes of 4, 14. Now the sizes have changed. Get the average width and heights from the sprites and store it. I'd write it down somewhere in this file to store it for later use (on the mage whenever its actually being used as an enemy).
-  2) Particle rendering - i think we need to render by the actual position instead of the center position now.   
-  3) The actual animations are broken (spritesheet loader is messed up somewhere) - idk (this is the main issue, debug the spritesheetLoader)-remove first blue pixel (and let index start at 0). order is completely messed up. I think have blue happen at the end instead of the beginning.
-  4) Self.flip not being set properly (only noticed now). - probably an incorrect == sign instead of >=/<= FIXED!
-  5) Particle and projectile collision broken - something about rendering from center and the angleMovement class is probably messed up.
+(done already, previous commit)
 
-  SPRITESHEET FIXES - so i think that one, we hit blue too early. An example is the transition from 'player' 'hit' to 'mage' 'run'.
-  I think i hit that green red blue pixel, i see the red, i make an animation (before adding the last frame of 'hit'), and then i see the blue, so i go from 'player' to 'mage' and then i see green so i finally add it into the animation frames, and then i continue on and do the rest of 'mage' 'run' (probably ignoring the last frame again). Im sure this is happening with 'player' 'idle' -> 'player' 'run' and i just cant notice it.
-  So i think the fix to what i just described is just tweaking the order around. Maybe we can check for green pixels and add the image first, and then we can check if we see the other colors (i dont think the order for the other colors matters much). This should fix it since now we will - See green, check if we need to add an image, add an image, and then we can check for yellow and red, create an animation if we need to then, and then finally do blue pixel checks at the end.
-  Lets run through a test (just the player idle -> player run). 1) We see a green pixel. Now prevGreen is something - no creating an image yet though. 2) We see the red pixel - now we know we are in an animation and that we need to add images to a list. 3) We see a blue pixel, so we incrament - THIS IS WRONG! (i think i just remove the first blue pixel in the spritesheet). 4) We do our next green create an an image, store it in the list. THIS REPEATS LIKE 3 TIMES UNTIL WE SEE THE FIRST 'run' FRAME. 5) We see the pixels just before 'run'. We see green. So we store the last frame of 'idle'. 6) We see red, now we know to create an animation (and that we are in an animation still) - create the animation and add it. 7) We continue onto the 'run' animation.
+3.5.2) Autotiling - frustrated me so im moving onto something else
 
-
-3.5.2) THIS IS ALSO GONNA HAPPEN IN THE MIDDLE OF LOOT! Fix enemies in the procedural generation
+3.5.3) THIS IS ALSO GONNA HAPPEN IN THE MIDDLE OF LOOT! Fix enemies in the procedural generation
   they r bad, make them spawn a bit further away from walls (they litterally only spawn next to walls and it frustrates me!)
 
 3.5) loot system (refactored):

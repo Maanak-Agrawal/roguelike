@@ -12,11 +12,11 @@ def getAssets(spritesheet):
   GREEN_PIXEL_COLOR = (106, 190, 48)
 
   OUTER_ORDER = ['player', 'mage', 'sharpTurnWallTop', 'blank', 'smallTurnWallTop', 'wall', 'wallTop', 'groundTile', 'skeleton', 'gun', 'redBullet']
-  INNER_ORDER = ['idle', 'run', 'hit', 'run', 'upLeft', 'upRight', 'downLeft', 'downRight', 'blank', 'upLeft', 'upRight', 'downLeft', 'downRight', 'wall', 'right', 'left', 'bottom', 'top', 'cross', 'cracked', 'base', 'idle', 'run', 'pistol', 'small', 'medium', 'big']
-  # this is framedurations for the different animations in the game.
+  INNER_ORDER = ['idle', 'run', 'hit', 'run', 'topRight', 'topLeft', 'bottomRight', 'bottomLeft', 'blank', 'topRight', 'topLeft', 'bottomRight', 'bottomLeft', 'wall', 'right', 'left', 'top', 'bottom', 'cross', 'cracked', 'base', 'idle', 'run', 'pistol', 'small', 'medium', 'big']
+  # this is framedurations for the different animations in the game.  'topRight' 'topLeft' 'bottomRight' 'bottomLeft'
   # goes in order, so if idle animation comes first, that idle recieves a frame duration of the 1st index.
   # ^ same is true for the next few things.
-  ANIM_FRAME_DURATIONS = [12, 8, 5, 8, 12, 8] 
+  ANIM_FRAME_DURATIONS = [12, 8, 5, 24, 12, 8] 
   ANIM_LOOP = [True, True, False, True, True, True]
   ANIM_PAUSE = [False, False, False, False, False, False]
   ANIM_PAUSE_FRAME = []
