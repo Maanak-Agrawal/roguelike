@@ -154,8 +154,7 @@ class LabyrinthCreator():
 
     self.cullFloorWalls()
     self.autoTile(physicsTiles)
-    for _ in range(5):
-      self.cullFloorWalls()
+    self.cullFloorWalls()
     self.autoTile(physicsTiles)
 
   def obstacles(self,):

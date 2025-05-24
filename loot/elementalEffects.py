@@ -1,14 +1,14 @@
 from loot.items import Item
 
 class ElementalItem(Item):
-  def __init__(self, game, rarity, name, description, pos, img, type, cd, effect):
-    super().__init__(game, rarity, name, description, pos, img, type)
+  def __init__(self, game, rarity, name, description, pos, img, type, triggerCondition, cd, effect):
+    super().__init__(game, rarity, name, description, pos, img, type, triggerCondition)
     self.cd = cd
     self.curCd = cd
     self.effect = effect
 
   def copy(self,):
-    return ElementalItem(self.game, self.rarity, self.name, self.description, self.worldPos, self.img, self.type, self.cd, self.effect)
+    return ElementalItem(self.game, self.rarity, self.name, self.description, self.worldPos, self.img, self.type, self.triggerConditons.copy(), self.cd, self.effect)
   
   def inventoryUpdate(self):
     if self.curCd > 0:

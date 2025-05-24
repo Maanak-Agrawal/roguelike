@@ -4,12 +4,12 @@ import random
 import pygame
 
 # returns distance between 2 points
-def getDistance(p1, p2)  :
+def getDistance(p1, p2):
   return math.sqrt((p1[0] - p2[0]) ** 2 + (p1[1] - p2[1]) ** 2)
 
 
 # returns angle between 2 positions
-def getAngle(p1, p2)  :
+def getAngle(p1, p2):
   # gets the angle in radians (im not too sure how this works myself)
   return math.atan2(p2[1] - p1[1], p2[0] - p1[0])
 

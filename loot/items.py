@@ -1,12 +1,12 @@
 from funcs import *
 
 class Item:
-  def __init__(self, game, rarity, name, description, pos, img, type):
+  def __init__(self, game, rarity, name, description, pos, img, type, triggers):
     self.game = game
     self.img = img
-    self.name = name
+    self.name = name # a 'Text' object.
     self.rarity = rarity
-    self.description = description
+    self.description = description # also a 'Text' object.
 
     self.worldPos = pos
 
@@ -14,8 +14,19 @@ class Item:
 
     self.type = type # will be passive/active
 
+    self.triggerConditons = triggers
+
+  def triggeredBy(self, event):
+    return event in self.triggerConditons
+
+  def setPos(self, pos):
+    self.worldPos = pos
+    namePos = [pos[0], pos[1] - self.name.getHeight()]
+    self.name.setPos(namePos)
+    self.description.setPos(pos)
+
   def copy(self,):
-    return Item(self.game, self.rarity, self.name, self.description, self.worldPos, self.img, self.type)
+    return Item(self.game, self.rarity, self.name, self.description, self.worldPos, self.img, self.type, self.triggerConditons)
 
   def canPickup(self, player):
     return getDistance(player.pos, self.worldPos) <= player.lootDetection
@@ -29,14 +40,24 @@ class Item:
   # loot would be this:
   def worldUpdate(self, pickup, inventory, player):
     self.render()
-    if pickup and self.canPickup(player):
-      inventory.addItem(self, player.pos.copy())
-      self.inWorld = False
+    renderName = False
+    if self.canPickup(player):
+      renderName = True
+      # display name
+      if (pickup):
+        inventory.addItem(self, player.pos.copy())
+        self.inWorld = False
 
-  # item updates handled here:
+    self.name.update(renderName)
+
+  # here to regulate any variables that need it (mostly for subclasses.)
   def inventoryUpdate(self,):
     pass
 
+  # this is the activation method.
+  def apply(self,):
+    pass
+
   def render(self,):
-    self.game.renderNormalSprite(self.img, self.worldPos,)
+    self.game.renderNormal(self.img, self.worldPos,)
 

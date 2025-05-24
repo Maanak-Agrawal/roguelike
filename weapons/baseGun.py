@@ -84,4 +84,4 @@ class BaseGun:
 
   def render(self,):
     img = self.getImage()
-    self.game.renderNormalSprite(img, ((self.pos[0] - img.get_width() // 2), (self.pos[1] - img.get_height() // 2)))
+    self.game.renderNormal(img, ((self.pos[0] - img.get_width() // 2), (self.pos[1] - img.get_height() // 2)))

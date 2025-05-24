@@ -111,4 +111,4 @@ class PhysicsEntity():
     # applies the flip
     img = pygame.transform.flip(self.animation.img(), self.flip, False)
     # renders using a central render function
-    self.game.renderNormalSprite(img, self.pos)
+    self.game.renderNormal(img, self.pos)

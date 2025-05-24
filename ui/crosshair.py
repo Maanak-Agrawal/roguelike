@@ -1,23 +1,23 @@
-import funcs
+import math
 import pygame
 
 class Crosshair:
   def __init__(self, game):
     self.game = game
-    self.gamePos = None
+    self.screenPos = (0, 0)
+    self.gamePos = (0, 0)
 
-  def getMousePosition(self,):
-    mousePos = pygame.mouse.get_pos()
+  def render(self,):
+    surf = pygame.Surface((math.pi * 3, math.pi * 3)).convert()
+    pygame.draw.circle(surf, (255, 255, 255), (surf.get_width() // 2, surf.get_height() // 2), 4)
+    self.game.renderNormal(surf, self.screenPos, ui=True)
 
-    # convert this to the smaller screen (this corrects the position to what the game expects)
-    pos = ((mousePos[0]) / 2, (mousePos[1]) / 2)
-    return pos
-
-  def getGameCoord(self,):
-    return self.gamePos
+  # This is in relation to everything else (non-UI) in the game
+  def getGameCoord(self, surf):
+    return (self.gamePos[0] - surf.get_width() / 2, self.gamePos[1] - surf.get_height() / 2)
 
   def updatePos(self, offset=(0, 0)):
-    pos = self.getMousePosition()
+    pos = pygame.mouse.get_pos()
     if pos:
-      # now convert that position to gamespace and set it to our position
+      self.screenPos = (pos[0], pos[1])
       self.gamePos = (pos[0] + offset[0], pos[1] + offset[1])

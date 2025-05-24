@@ -1,1 +1,1 @@
-The game is made in python and pygame, with some moderngl (for shaders). You spawn in a procedurally generated world, filled with enemies, loot, and more. Explore through it and find out more. The procedural generation works using walkers.
+The game is made in python and pygame, with some moderngl (for shaders). You spawn in a procedurally generated world, filled with enemies, loot, and more. Explore through it and find out more.

@@ -1,5 +1,6 @@
 from entities.damagableEntity import DamagableEntity
 from movementHandlers.playerMovement import PlayerMovementHandler
+from ui.inventory import Inventory
 import pygame
 
 
@@ -12,6 +13,30 @@ class Player(DamagableEntity):
     self.shooting = False
     self.movementHandler = PlayerMovementHandler(self.game)
     self.lootDetection = 32 # the range the player can pick up loot.
+    self.inventory = Inventory(self.game)
+
+  # im keeping this in for now. This commit is getting HUGE, i need to stop. Im heavily considering making an eventHandler so i can just do my whole event handling system this same way.
+  def handleEvent(self, event, data=None):
+    '''
+    data will be a hasmap
+    for example:
+    event = 'shooting'
+    data = {
+      'shooter': <player obj>,
+      'projectile': <projectile obj>
+    }
+    or more accurate:
+    event = heal
+    data = {
+      'player':
+    }
+    '''
+    if (event == 'activeTrigger' and self.inventory.activeItem != None):
+      self.inventory.activeItem.apply(data)
+    else:
+      for item in self.inventory.passiveItems:
+        if (item.triggeredBy(event)):
+          item.apply(data)
 
   # these are used for movement stuff (look at the handler for the actual code)
   def addKeyPressed(self, key):
@@ -30,8 +55,6 @@ class Player(DamagableEntity):
     else:
       self.setAnim('run')
 
-
-  # calls GunnerEntity update and shoots if we should be
   def update(self, tilemap, crosshairPos, collision=True, particleManager=None):
     if self.shooting:
       self.shoot()
@@ -46,13 +69,13 @@ class Player(DamagableEntity):
       self.nonOverridingAnimSet(movement)
 
     if self.wasDamaged():
+      self.game.screenShake = 20
       movement = (0, 0)
       self.setAnim('hit')
 
     super().update(tilemap, (movement[0] * self.speed, movement[1] * self.speed), collision, particleManager)
 
-  # renders the gun and then the player. BUT using a shadedSprite render, not a normalSprite render
   def render(self,):
     self.gun.render()
     img = pygame.transform.flip(self.animation.img(), self.flip, False)
-    self.game.renderNormalSprite(img, self.pos)
+    self.game.renderNormal(img, self.pos)

@@ -1,9 +1,7 @@
 import pygame
-import random
 import math
-import funcs
 from particles.projectile import Projectile
-from particles.effectProjectile import EffectProjectile
+from droppedScripts.effectProjectile import EffectProjectile
 from loot.elementalEffects import Fire
 from damage.damageDealer import DamageDealer
 
@@ -23,7 +21,8 @@ class ProjectileManager:
   def getProjectileData(self, ):
     projectiles = {
       'normal': Projectile(self.game, math.pi, [0, 0], 2, True, 1, 'pierce', self, self.game.assets['redBullet']['small'], 50, 'normal', 1),
-      'fire': EffectProjectile(self.game, math.pi, [0, 0], 3, True, 1, 'fire', self, self.game.assets['redBullet']['small'], 50, 'effect', 2, [Fire(260, None, DamageDealer('fire', 9/260),)])
+      'fireBullet': Projectile(self.game, math.pi, [0, 0], 2, True, 1, 'pierce', self, self.game.assets['redBullet']['small'], 50, 'normal', 1, [Fire(26, None, DamageDealer('fire', 15 / 26))]),
+      # 'fireBullet': EffectProjectile(self.game, math.pi, [0, 0], 2, True, 1, 'pierce', self, self.game.assets['redBullet']['small'], 50, 'normal', 1, [Fire(26, None, DamageDealer('fire', 15 / 26))])
     }
 
     return projectiles
@@ -65,7 +64,7 @@ class ProjectileManager:
     
     self.cachedImages[baseImage][rotation] = surface
 
-  def addProjectile(self, angle, pos, target='player', type='normal', piercing=1):
+  def addProjectile(self, angle, pos, target='player', type='normal', additionalEffects=[]):
     try:
       p = self.projectileData[type].copy()
       p.angle = angle

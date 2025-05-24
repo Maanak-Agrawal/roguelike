@@ -67,20 +67,18 @@ class ParticleManager:
   def addGlowingParticle(self, angle, pos, speed, collision, color, timer, outlined, depth=0, glowColor=(25, 25, 60)):
     self.particles.append(GlowingParticle(self.game, angle, pos, speed, collision, color, timer, outlined, glowColor, depth))
 
-  def update(self, tilemap, renderScroll, surf):
+  # could easily be optimized to use fblits instead of normal blit in some places.
+  def update(self, tilemap, renderScroll):
     blendRenders = []
     for particle in self.particles.copy():
       # excecute normal renders as we go (and do all the special ones at the end.)
       if particle.type == 'glowing':
         pSurf = (self.getCachedSurf(particle.color, particle.timer, particle.outlined, particle.glowColor))
-        # surf.blit(pSurf[0], (int((particle.pos[0] - pSurf[0].get_width() // 2) - renderScroll[0]), int((particle.pos[1] - pSurf[0].get_height() // 2)) - renderScroll[1]))
-        self.game.renderNormalSprite(pSurf[0], particle.pos)
-        # blendRenders.append((pSurf[1], (int((particle.pos[0] - pSurf[1].get_width() // 2) - renderScroll[0]), int((particle.pos[1] - pSurf[1].get_height() // 2) - renderScroll[1]))))
+        self.game.renderNormal(pSurf[0], particle.pos)
         blendRenders.append((pSurf[1], (particle.pos[0] - renderScroll[0], particle.pos[1]  - renderScroll[1])))
       else:
         pSurf = self.getCachedSurf(particle.color, particle.timer, particle.outlined)
-        self.game.renderNormalSprite(pSurf, particle.pos)
-        # surf.blit(pSurf, (int((particle.pos[0] - pSurf.get_width() // 2) - renderScroll[0]), int((particle.pos[1] - pSurf.get_height() // 2)) - renderScroll[1]))
+        self.game.renderNormal(pSurf, particle.pos)
 
       if particle.update(tilemap,):
         if particle.depth < 5:

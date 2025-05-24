@@ -33,7 +33,6 @@ class AngleMovement():
       rect = pygame.Rect(self.pos, self.getSurf().get_size())
       for tile in tilemap.physicsTilesAround(pos):
         tileRect = tile.getRect(tilemap.tileSize)
-        # check if the rectangle collides with a point (big optimization when compared to rect to rect collision)
         if tileRect.colliderect(rect):
           if self.velocity[0] < 0:
             self.collideNormal[0] = 1       # we move to the left and collide to the right

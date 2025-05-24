@@ -1,6 +1,6 @@
 from utils.imageLoading import *
 from funcs import clipSurfaceFromSurface
-
+from text.text import Text
 
 # this class will have be able to draw stuff.
 class Font():
@@ -15,6 +15,7 @@ class Font():
     # spaces will be equal to the width of 'a'
     self.spaceLength = self.characters['a'].get_width()
 
+    self.text = [] # all the text currently on screen
 
   def getCharacters(self,):
     # we load it as 1 image so we can manually clip each letter and store it easily
@@ -42,21 +43,25 @@ class Font():
     # now we have all of our characters made. so return it
     return characters
 
-  # this will render text at a position. 
-  # further expand the class to store text and render all text on screen, along with deleting text off screen
-  def render(self, text, pos):
-    offset = [0, 0]
-    # go through each character in the text
-    for character in text:
-      # space
-      if character == ' ':
-        # add the space width
-        offset[0] += self.spaceLength + self.spacing
-      if character in self.characters:
-        # gets the image and renders the letter
-        textImage = self.characters[character]
-        self.game.renderNormalSprite(textImage, (pos[0] + offset[0], pos[1] + offset[1]))
-        offset[0] += textImage.get_width() + self.spacing
+  def addText(self, textObj):
+    self.text.append(textObj)
 
+  def createText(self, text, pos):
+    return Text(self, pos, text)
 
+  def render(self):
+    for text in self.text:
+      offset = 0
+      for pair in text.chars:
+        # space
+        if pair[0] == ' ':
+          # add the space width
+          offset += self.spaceLength + self.spacing
+        if pair[0] in self.characters:
+          # gets the image and renders the letter
+          textImage = self.characters[pair[0]]
+          self.game.renderNormal(textImage, (text.pos[0] + offset, pair[1]))
+          offset += textImage.get_width() + self.spacing
+    
+    self.text = []
 
