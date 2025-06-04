@@ -49,7 +49,7 @@ class Animation():
 
   # this is how the animation frame is found
   def img(self,):
-    return self.frames[int(self.frameTimer / self.frameDuration)]
+    return self.frames[int(self.frameTimer // self.frameDuration)]
  
 
   def __str__(self,):

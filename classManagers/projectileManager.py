@@ -1,15 +1,20 @@
 import pygame
 import math
 from particles.projectile import Projectile
-from droppedScripts.effectProjectile import EffectProjectile
-from loot.elementalEffects import Fire
+from effects.fire import Fire
 from damage.damageDealer import DamageDealer
+from misc.element import Element
 
-class ProjectileManager:
-  def __init__(self, game):
+# inherits from Element to help clean up code (other managers really only mess with the class they manage, this interacts with everything.)
+# updates and renders projectiles, while also handling their interaction with the outside world.
+class ProjectileManager(Element):
+  def __init__(self, eventHandler, game):
+    super().__init__(eventHandler)
     self.game = game
-    self.playerDamagingProjectiles = []
-    self.enemyDamagingProjectiles = []
+    self.projectiles = [
+      [], # player
+      []  # enemy
+    ]
     # double dict.
     # 1 -> base image
     # 2 -> rotation (degrees)
@@ -18,20 +23,34 @@ class ProjectileManager:
 
     self.projectileData = self.getProjectileData()
 
-  def getProjectileData(self, ):
+  def getProjectileData(self):
     projectiles = {
-      'normal': Projectile(self.game, math.pi, [0, 0], 2, True, 1, 'pierce', self, self.game.assets['redBullet']['small'], 50, 'normal', 1),
-      'fireBullet': Projectile(self.game, math.pi, [0, 0], 2, True, 1, 'pierce', self, self.game.assets['redBullet']['small'], 50, 'normal', 1, [Fire(26, None, DamageDealer('fire', 15 / 26))]),
-      # 'fireBullet': EffectProjectile(self.game, math.pi, [0, 0], 2, True, 1, 'pierce', self, self.game.assets['redBullet']['small'], 50, 'normal', 1, [Fire(26, None, DamageDealer('fire', 15 / 26))])
+      'normal': Projectile(self.eventHandler, self.game, math.pi, [0, 0], 2, True, 1, 'pierce', self, self.game.assets['redBullet']['small'], 50, 'normal', 1),
+      'fireBullet': Projectile(self.eventHandler, self.game, math.pi, [0, 0], 2, True, 1, 'pierce', self, self.game.assets['redBullet']['small'], 50, 'normal', 1, [Fire(self.eventHandler, 26, None, DamageDealer('fire', 15 / 26))]),
     }
+
 
     return projectiles
 
   def reset(self,):
-    self.enemyDamagingProjectiles = []
-    self.playerDamagingProjectiles = []
+    self.projectiles = [
+      [],
+      []
+    ]
 
-  # will return a surface. (makes one if not in cache already)
+  def handle(self, event, data):
+    if (event == 'dead'):
+      if (data['projectile'] in self.projectiles[0]):
+        self.projectiles[0].remove(data['projectile'])
+      else:
+        self.projectiles[1].remove(data['projectile'])
+
+    if (event == 'add'):
+      proj = self.addProjectile(data['angle'], data['pos'], data['targetType'], data['type'])
+      if (data['return']):
+        data['return'][0] = proj # IMAGINE IF POINTERS EXISTED!!! (wish i made this in C)
+
+  # 3 FUNCTIONS TO CACHE ROTATED IMAGES FOR PROJECTILES
   def getCachedSurface(self, baseImage, rotation):
     if baseImage in self.cachedImages:
       if rotation in self.cachedImages[baseImage]:
@@ -39,7 +58,6 @@ class ProjectileManager:
 
     return self.createSurface(baseImage, rotation)
 
-  # assumes that baseImage is a surface
   def createSurface(self, baseImage, rotation):
     size = baseImage.get_size()
     surf = pygame.Surface((size[0], size[1] ))
@@ -64,59 +82,46 @@ class ProjectileManager:
     
     self.cachedImages[baseImage][rotation] = surface
 
-  def addProjectile(self, angle, pos, target='player', type='normal', additionalEffects=[]):
-    try:
-      p = self.projectileData[type].copy()
-      p.angle = angle
-      p.velocity = [math.cos(angle) * p.speed, math.sin(angle) * p.speed]
-      p.pos = pos.copy()
-    except: # error handling
-      print(f'PROJECTILE {type} DOES NOT EXIST')
-      print(f'Data: {self.projectileData}')
-      raise IndexError # let the programmer know some error has occured.
+  # ACTUAL INTERACTION WITH WORLD
+  def addProjectile(self, angle, pos, target='player', type='normal'):
+    p = self.projectileData[type].copy()
+    p.angle = angle
+    p.velocity = [math.cos(angle) * p.speed, math.sin(angle) * p.speed]
+    p.pos = pos.copy()
 
     if target == 'player':
-      self.playerDamagingProjectiles.append(p)
+      self.projectiles[0].append(p)
     elif target == 'enemy':
-      self.enemyDamagingProjectiles.append(p)
-
-  def checkDamage(self, projectile, entity):
-    eRect = entity.getRect()
-    pSurf = projectile.getSurf()
-    pos = projectile.getRenderPos()
-
-    return eRect.collidepoint(pos) or eRect.collidepoint((pos[0] + pSurf.get_width(), pos[1] + pSurf.get_height()))
+      self.projectiles[1].append(p)    
+    return p
 
   def update(self, tilemap, enemies, player):
-    for projectile in self.enemyDamagingProjectiles.copy():
+    for projectile in self.projectiles[0].copy():
+      killed = False
+      projectile.render()
+      projectile.update(tilemap,)
+
+      if projectile.entityCol(player):
+        self.eventHandler.dispatch('hit', data={'sender': self, 'reciever': projectile, 'entity': player})
+        if not projectile.piercing:
+          self.projectiles[0].remove(projectile)
+          continue
+
+    for projectile in self.projectiles[1].copy():
       killed = False
       projectile.render()
       for enemy in enemies:
-        if self.checkDamage(projectile, enemy):
+        if projectile.entityCol(enemy):
           # only remove the projectile if it doesnt have piercing
-          projectile.hit(enemy)
-          if projectile.piercing:
-            projectile.piercing -= 1
-          else:
-            self.enemyDamagingProjectiles.remove(projectile)
+          self.eventHandler.dispatch('hit', data={'sender': self,'reciever':projectile, 'entity': enemy})
+          if not projectile.piercing:
+            self.projectiles[1].remove(projectile)
             killed = True
             break
-          
+
       if killed:
         continue
-      if projectile.update(tilemap,):
-        self.enemyDamagingProjectiles.remove(projectile)
-        continue
 
-    for projectile in self.playerDamagingProjectiles.copy():
-      projectile.render()
-      if self.checkDamage(projectile, player):
-        projectile.hit(player)
-        if projectile.piercing:
-          projectile.piercing -= 1
-        else:
-          self.playerDamagingProjectiles.remove(projectile)
-          continue
-      if projectile.update(tilemap,):
-        self.playerDamagingProjectiles.remove(projectile)
-        continue
+      projectile.update(tilemap,)
+
+

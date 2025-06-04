@@ -1,12 +1,14 @@
 from funcs import *
+from misc.element import Element
 # what guns need:
 # ability to create projectiles, aim at something, and draw itself
 # requirements: position, entity to follow, position to shoot something at, angle to 'aim' (rotate) at, angle to shoot at
 
 # other things: enchants, status effects, power modifications, speed modifications,
 
-class BaseGun:
-  def __init__(self, game, image, shootCD, gunManager, projectileManager, projectileType):
+class BaseGun(Element):
+  def __init__(self, eventHandler, game, image, shootCD, gunManager, projectileManager, projectileType):
+    super().__init__(eventHandler)
     # all the stuff needed for projectiles
     self.projectileManager = projectileManager
     self.projectileType = projectileType
@@ -27,22 +29,29 @@ class BaseGun:
     self.targetPos = [0, 0]
 
   def copy(self,):
-    return BaseGun(self.game, self.baseImage, self.shootCD, self.manager, self.projectileManager, self.projectileType,)
+    return BaseGun(self.eventHandler, self.game, self.baseImage, self.shootCD, self.manager, self.projectileManager, self.projectileType,)
 
   # this is called once (makes parameters a lot easier to look at.)
   def setEntity(self, entity):
     self.entity = entity
     self.pos = entity.pos.copy()
 
+  def handle(self, event, data):
+    if (event == 'shoot'):
+      if ('return' in data):
+        data['return'][0] = self.shoot(data['type'], ret=True)
+      else:
+        self.shoot(data['type'], ret=False)
+
   def changeTargetPos(self, targetPos):
     targetPos = list(targetPos)
     self.targetPos = targetPos.copy()
-    self.changeRotation()
 
   # the offset is how far the gun will be from the entity
   def update(self, targetPos=None, offset=10):
     if targetPos:
       self.changeTargetPos(targetPos)
+      self.changeRotation()
 
     # we need to use our rotation angle to determine which side of the entity we will be on, if its < 180 then we should be on the right, > 180 left
     offset = offset if abs(self.rotateAngle) < 90 else -offset
@@ -56,32 +65,24 @@ class BaseGun:
     if self.curShootCD > 0:
       self.curShootCD -= 1
 
-  def shoot(self, targetType):
-    self.changeRotation()
-
+  def shoot(self, targetType, ret):
     if self.curShootCD <= 0:
       self.curShootCD = self.shootCD
-      img = self.getImage()
-      self.projectileManager.addProjectile(degreeToRadian(self.rotateAngle), [self.pos[0] - img.get_width() // 2, self.pos[1] - img.get_height() // 2], targetType, self.projectileType)
+      returnData = [None]
+      self.eventHandler.dispatch('add', data={'sender': self, 'reciever': self.projectileManager, 'return': returnData, 'angle': degreeToRadian(self.rotateAngle), 'pos': self.getPos(), 'targetType': targetType, 'type': self.projectileType})
+
+      if (ret): 
+        return returnData[0]
 
   def changeRotation(self):
     a = radianToDegree(getAngle(self.pos, self.targetPos))
     if a != self.rotateAngle:
-      # add code to set our rotate angle
       self.rotateAngle = a
 
-  # will return a position with the scroll applied, when actually calling render, you dont apply scroll yet
-  def getRenderPos(self, gameScroll):
-    # we will render from the center of this
-    img = self.getImage()
-    pos = ((self.pos[0] - img.get_width() // 2) - gameScroll[0], (self.pos[1] - img.get_height() // 2) - gameScroll[1])
-  
-    return pos
-
-  def getImage(self,):
-    # get the image from manager
-    return self.manager.getCachedSurf(self.baseImage , self.rotateAngle)
+  def getPos(self,):
+    img = self.manager.getCachedSurf(self.baseImage , self.rotateAngle)
+    return [self.pos[0] - img.get_width() // 2, self.pos[1] - img.get_height() // 2]
 
   def render(self,):
-    img = self.getImage()
-    self.game.renderNormal(img, ((self.pos[0] - img.get_width() // 2), (self.pos[1] - img.get_height() // 2)))
+    img = self.manager.getCachedSurf(self.baseImage , self.rotateAngle)
+    self.game.renderNormal(img, self.getPos())

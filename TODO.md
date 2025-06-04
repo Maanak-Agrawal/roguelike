@@ -2,158 +2,83 @@
 ❌
 
 ---------------------------------------------THOUGHTS FROM THIS COMMIT (WHILE CODING)-------------------------------------------------------------
+Continuing where i left off: Considering a huge re-write and using completely event driven behavior.
+So heres a quick flowhcart:
 
-- throw inventory into player ✔️
-- add visual aspect to inventory -> probably going to actually just have a 3rd display and call it 'ui', and have all ui elements draw to that (and display that over the normal display)✔️
-- incorporate text with game more -> display text over the items -> probably make a 'font' class that supports subtle animation, like a floaty one (moving up and then down slowly) -> maybe mess with besier curves and animating those ✔️
-  IM DOING BEZIER CURVES CAUSE THEY SEEM LIKE FUN TO MESS AROUND WITH!!!!
-  So the idea is that you make a bezier curve using some fancy math functions, then you use it to calculate positions.
-  You can basically visualize the y axis as a 'change in y' meaning how much the y position will change AT THAT x position (so y = 20 means +20 y, so once the y position at a given x on a curve = 20, the y position must change by 20).
-  This means we can make a curve, and then just link it up to a position
-Bezier curves made! (in testing)
+event occurs -> pack all necessary data into a dictionary along with keys that will act as variable names (these act as parameters) -> dispatch event to EventHandler -> eventHandler will dispatch these events directly through the source
 
-Right now everything is kinda a jumbled mess - what do i mean? Well, 1) ShadedRender -> not used. 2) Normal Render. 3) UiRender? (possible). 4) fBlits. 5) renderRect? (possible)
-All 5 of these are needed, but at the same time not organized in a comprehensive way.
-1) -> remove functions/features not being used, AKA shadedRender
-2) -> clean up normal render (if possible)
-3) -> UiRender should have its own display to blit on, that is displayed over the game. This will not factor in the games scroll. (MAYBE screenshake, but not plausible)
-4) -> fblits can be further improved by added a 'ui' flag, if set to true then simply change the display being rendered on.
-5) -> renderRect should have a flag for ui, if false then apply the scroll directly onto the rect, and then render onto the game screen. if set to true then dont scale and render onto the ui.
+Examples:
+projectile hits enemy -> data [giver: 'projectile obj', 'reciever': enemy obj] -> give event handler: 'event = projCol, data = data' -> event handler will do: data.pop('reciever'), reciever.event(event, data).
+player heals -> data[giver: 'item', 'reciever': player] -> give event handler: 'event = heal, data = 'data' -> pop reciever, and call reciever.event(event, data)
 
-Finally, at the end, just blit the ui over the display onto the screen (then push onto the gpu and stuff).
-This will be revised further when transfering from cpu renders to gpu renders.
+Pros - clean way to track all events, flows through a SINGLE source, but can be accessed anywhere. Accessing specific events will be easier (easier debugging later).
+Cons - huge re-write, adds complexity, shows no result (but cleans code up?)
 
-OK DONE!!
-So shadedRender removed, normal render has a ui flag to blit onto the appropriate surface along with outline support, fblit has similar features, and rect has similar features as well.
+yea who cares im doing it!!
 
-Got active item being drawn onto screen along with a little opaque border
+OK ive dont up to 5 on the done list (can kinda just turn my brain off for that part).
+how item work with this system?
+i think litterally trigger all handle() for items when player handles anything.
+So that would work and wouldnt work at the same time?
 
-Ok so now im working on bessier curves + font!
-So bezier curves r easy - take 4 points and boom done we can output the value at the curve. Input a smoothly changing value and done!
+so lets say we have an event called 'heal' and then an item that adds speed on heal.
+How would the item add speed? Realistically, it wont just add speed for 1 frame, so its more of an effect.
+Item - speed - function will add an effect that will constantly adjust the players speed every frame (for a set amount of time).
+Event - heal
 
-Font is very wierd
-All reasons font would be displayed
-  a) description (for an item maybe?)
-  b) dialogue (npc to player?)
-  c) titles (title screen, boss titles etc...)
-  d) names (item name, boss name etc...)
-So how do we know to display these?
-description -> item is easy, if it can be picked up display its description, same with when its in the inventory. If its being hovered over, we can just display the description.
-dialogue -> gets a queue (some input) from the player to begin. The text is displayed, and then we wait for an output, then we go on to the next thing. Only wait for a second input if the player is in a certain distance (after the initial output)
-titles -> can vary in complexity. For bosses i think its simple enough, when in boss rooms just display a title (simple check). if we r on title screen display the title etc. (i think at least, titles should be fairly simple)
-names -> relatively easy? item name -> display if it can be picked up (same as descitptions), boss -> same as title, npc -> if interacting with player.
+So player handle(heal) right? so then we'd go through and call handle() on all items. speed would see heal, and then apply the speed up on the player.
+Lets say we have an item that makes the next bullet do extra damage when healing.
+How would it happen? Well what do we need, 1) heal, 2) shoot.
+So this is actually a dual event item! we have 2 event requirements for it to trigger, but they can happen on seperate frames.
+We can actually solve this with something relatively simple, i think a boolean would work?
+so heal - extraDamageNextShoot = true
+shoot - if extraDamage - apply() else return False?
 
-So with this. I can distinguish the things a text class may need.
+Then what if we have something else, lets say we have something that applies some effect when a projectile hits an entity
 
-1) Text itself (string)
-2) Position to display.
-3) intro (bool) -> signals if we are in the initial animation phase
-4) outro (bool) -> signals if we are in exiting animation phase
-5) bessier (BessierCurve) -> the bessier curve used by the text
-6) renderer (Font) -> font manager used to render text
-7) exit (void) -> just eases out and fades using a bessier curve.
-8) intro (void) -> just eases in and fades in using a bessier curve
-9) render (void) -> just tells the font manager to render it (if needed)
+so this is much more complex. We have about 2 things happening. 1 we need to know when shooting. 2) we need to know when a projectile hits something, and 3 we need to apply it.
 
-So how do we let the text know its appearing or disappearing onto screen? (this is the hard part and why i broke it down earlier)
-2 routes here
-  1) Have everything manage its own text. So bosses would render their name + title, npc's would render what they say, etc.
-    pros - everything handled at a local scale (similar to many other systmes like damage in the sense that damage is applied and handled at the same location), easy to debug (since errors can quickly be localized down to a single class/function)
-  2) Let an external system handle EVERYTHING. so essentially just a bunch of if statements in a single function dispatching requests.
+So maybe not horribly complex actually.
+1 - shoot, we know when this happens in the player
+2 - hit, hardest part, only 2 systems know when this happens (projectile and their manager).
+3 - applying (built into item, just need to know what to apply to)
 
-Yea im letting everything manage its own text, thats a HUGE re-write (if you can even call it that, its more just adding code). Im just gonna implement the text, and get it working. Once thats done, ill commit and then next commit will be tweaking current systems to support text (it wont be huge tweaks, just small tweaks here and there.)
-So how will they know if text is appearing/disappearing.
-So lets run it down for the more complex things
-  a) items - so intro is easy, if can be picked up then initiate intro into the text. Then outro is the harder part, if we could be picked up last frame, but not this frame, then we should outro? is this extendable though? yes i think, if i build it into a base class somewhere
-  b) npc's - intro is easy, the first time they speak have an intro happen. and then when its talking, we just change the 'text' attribute in the text object. Then once they cant speak, outro occurs and text stops rendering afterwards.
+So my plan was to just send in additional effects. But that could be a possible issue, i was planning on sending effects or damages or whatever, and not actual items
+It could be an issue if some item cant be encapsulated into an effect or damage, but im sure thats not a real issue since my systems are very flexible (those 2 in specific, can be indefinetly expanded via inheritance and polymorphism).
 
+So the main issue here is how do we get the item's effect via handle()? I think maybe give items a flag 'toReact' and this is a string that will be an event.
+For example, i shoot, player tells all items, handle('shoot'), so now the item will decide, if i need to react to shoot, and i can, then i will. If i cant react, then i will make toReact shoot.
+Then, on the same frame, the player should shoot. When shooting, we can just go through, and trigger items that have 'toReact' equal to shoot?
+How would an item know if it can react? so theres 2 main types again, passive active, and passive passive. Passive active will actively effect the world (adding anything that actively renders like another projectile). Passive passive will essentially just modify or add onto existing components (adding effects, giving speed, etc...)
+Passive active can usually instant trigger (telling projectile manager to add projectiles or something). Passive passive wont. For example, adding an effect to a bullet that is shot, we have the flag to shoot, and then when we shoot, we just give the bullet our effect (in a list)
 
-  c) So im maybe dumb? In theory, we just need an intro sequence. Once the entity/text render called stops telling text to render, we can confidently say its in the outro phase. So we can just store 1 frame back 'renderedLast' if renderedLast is true, and we arent rendering here. Then trigger the outro, and let it finish and stop renders. So that leaves a question, do we always update text no matter what? and then inside text we can check if we actually need to update (check intro, bessier f, and outro status)
+So what i could easily do is just have all items triggered by certain flags return a base damage dealer that does 0 damage for 1 frame or something, and then just have the list be created in one pass (no need for extra boolean flag 'toReact').
+That does drastically decrease complexity, but has a tradeoff memory wise (barely any though, 0.01 kb for each thing i think). I think doing that would be simple, but at the same time, would putting that in 'handle' be wise?
 
+^^ good ideas, use primed for items with multiple trigger conditions. Then if they are primed and another event occurs then they can fire!
 
-So i got text working, the curve 'works' but if i look at dafluffypatatoes, mine looks VERY bad compared to his.
-I think he might have an item class, and then he may just link its position to a text object, and then that text object just adjusts itself as needed.
+So items that work with shooting specifically, they can just tell the projectile to add items to themselves directly. We can shoot, get the projectile (return projectiles from manager and then again in shoot), and then loop through items (pass projectile in) and let the items tell the projectile to add an item to them.
 
-So maybe i just need to make specialized text classes for each type of text needed?
-so - itemText -> would have text, a bezier, font, and renderedLastFrame. Instead of having 'pos', we would just have 'item'.
-Then inside of update, we can just link their positions and just render when needed.
-
-Lets map out what everything would look like (in theory):
-
-itemText - text, bezier, font, itme, renderedLastFrame. Renders using the items position and a small offset.
-nameText - text, font, bezier (most likely gonna be a null Bezier that acts as a position since having animated names could be messy).
-titleText - text, bezier, font, pos (dont think linking is 100% necessary here)
-dialogueText - text, bezier, font, pos, (can just change text repeatedly).
-
-So really, dialogue, name, and titles dont need anything special (in theory). Im thinking im being dumb, my architecture isnt the issue. Im comparing my prototype to his finished project, which is dumb. Let me add some more polish to see how text will work.
-
-Maybe what i really need is a 'pointerText' this will have a line that points to a detail? Or maybe just better bezier curves? The issue is that i lose a lot of detail. The movement just doesnt look smooth and continous (as it should), it looks jittery and jumps at least 1 pixel at a time (which feels wrong)
-
-Bezier curves wont work.
-I think im just gonna store a position for each character individually, and then when rendering i just use each characters individual position?
-Or to simplify, i can just store a y pos for each character (and use the x pos of the text itself)
-
-old thinking:
-  How can we effectively store and manage shaders (on the entity level)?
-    So if we have an entity that should tint red for 30 frames, how would we A) store that the red tint ACTUALLY exists, and B) store that timer of 30 frames
-    An easy way would just be to make 1 dictionary in the shader class that has all available shaders (tint colors, flash colors, grayscale, blur, etc...)
-    That would work but then wed have to also have a cooldown dictionary in each entity, shaderCD = {} the keys would be the different shaders available and theyd lead to ints (0 for no cd 60 for 60 frame cd)
-    In theory that works, but its A) Very bad memory wise. B) The worst code ive ever heard of.
-  I THINK IM OVERTHINKING THIS. We can just have a class and call it 'entityShaderManager'. Entities will dispatch requests for shaders from this, and this will cache their shaded images, and this can also store how long they have what shaders for.
-
-Taking a shot at actually making a passive
-so im gonna delete 'effectProjectile' and just give projectile a list called 'additionalEffects' and then i can just supply anything i need into that list (and can be modified via projectileManager.addProjectile)
-Also requires very minor tweaks to items. Maybe just make a big dictionary called 'triggerConditions' and just have it be true or false, so i can have 'Projectile' and then true if it triggers when a projectile hits something. I could also just do this with subclasses but thats kinda overkill and adds unnecessary hierarchy.
-Small thinking really quick. Hashmaps arent good for memory (list of linked list = bad but fast). Maybe having a single function called 'does trigger' or something in each item class, and going for a more heirarchal approach is better?
-So we could have: ProjectileBasedItem() and then when we shoot, we can just do for items in items: if (item.triggeredBy(projectile)): shoot...
-I guess at the same time thats useless? Im still gonna need to check what the condition is?
-
-ISINSTANCE I CAN USE isInstance!!!! So projectile items REQUIRE a projectile right? Also deaths? how would the player even know that something died? it really has no idea, the system overall knows that something is dead, but the player itself doesnt. I think we just need a function called 'onEvent' in player, which will trigger every item thats triggered by an item.
-
-I didnt wanna do triggerMap because of memory consumption, and also more complex events. I guess all complex events (i was thinking on x kill do y), can be broken down into smaller events (we can do self.deaths = 0, onDeath, self.deaths += 1, if (self.deaths % x): do (y)). Trigger map looks better now.
-
-Lets have a quick list of items and events they're triggered by:
-
-fire bullets - triggered by shooting any projectile
-explosive bullets - triggered by shooting any projectile and a random chance.
-heal - triggered by death and a random chance
-speed - triggered by heal
-
-shield - triggered by direct input from the player
-
-Lets see how wed map these out.
-fire bullets - we shoot in player. We can go through and check if an item is triggered from shooting, if it is, then we add it to additional effects.
-Explosive bullets - ^ and also we add a random.random() in there
-heal - projectileManager calls onEvent('enemyDeath') in player. Player will then iterate through and check for items being triggered by that, if it is then activate it?
-speed - onEvent('heal') would be triggered every time the player heals. This would just grant some quick speed
-shield - onEvent('activeItem') triggers active?
-
-Now that i think about it, what im building is litterally an event handler. This is a fairly complex system and is a core part of game engines! (im getting good at this whole coding thing!!!)
-
-IM SO DUMB. LISTS. LISTS ARE THE SOLUTION. NOT HASHMAPS.
-So look:
-onEvent():
-  for item in item:
-    if item.triggeredBy(event):
-      |trigger effect|
-
-triggeredBy(event):
-  return event in self.triggers:
-
-Also making me wonder, this is what i called 'inventory update' right? So im wondering, what is the point of inventory update at this point? im basically designing it rn? I guess it would just decrament stuff like cooldown? In reality, my plan was to have the items somehow check for stuff like shooting or healing whatever their trigger condition is, but id have to supply so much stuff over to the item manager or the item (somehow) that im not sure that idea is even worth it? In reality, i could easily make a function or 2 in all condition places to check for effects but still, its something id rather not do.
+While impleemnting that, i realized i dont have a way to get returns through the event system (without having like 5 layers of returns). Im basically using a rip-off pointer (using a list) to return stuff (just setting a value in the list), which kinda sucks, im sure python (or Cython in the future) has some library to let me use a pointer.
+Then i decided what to do. I can just have projItem, and then all items that are triggered by projectiles inherit there, and then they can just modify the effect in some way (need re-naming for ElementalEffectItem or whatever, its not really Elemental, its just EffectItem)
 
 ----------------------------------------------------WHAT IS ACCOMPLISHED THIS COMMIT---------------------------------------------------------
 DONE:
-1) Removed shadedRender from game class.
-2) Made a uiDisplay that will use the screen's native resolution.
-3) Added support for the new display's rendering into the current render methods (in game)
-4) Gave some more reaction to getting hit via screen shake.
-5) Reworked how items have their positions moved/assigned to use a function.
-6) Made text class and gave it animation.
-7) Added text into item and just made it work (not particulury polished or anything yet, maybe next commit?).
-8) Slightly reworked projectiles. Added a list so we can add additional effects/damages to projectiles (also replaces EffectProjectile, so thats removed).
+1) Made element - base class that adds support for interaction with other world elements via events.
+2) Made eventHandler - acts as a bridge between elements.
+3) Adjusted projectile and related systems to use new behavior (also fixed random bug with player bullet collisions).
+4) Tweaked gun class to use new systems and related behaviors (also cleaned up code a bit).
+5) Fixed effects to work again (using new systems), also fixed a logic error (just found it).
+6) Made a concrete way to apply items using inheritance.
+7) Fixed small bug in animation not flipping when collisions are off.
+8) Removed wierd try catches in managers (idk why i did that?).
+9) Made a poison and fire passive item.
+10) Fixed a random animation problem in the enemies (missing a .copy() in .copy() lol).
 
 *NOTE* Considering changing from the current convoluted system of tracking events to just using an event handler (send in calls and parameters, then call function, and unpack parameters in function).
+^ not really considering anymore... (thats kinda what this whole commit is)
+
+AS I CODE, I WILL BE ON THE LOOK OUT FOR SECTIONS OF CODE THAT CAN BE TRANSITIONED INTO THE NEW EVENT SYSTEM! (i did do a full code read over to try finding mostly everything, but i mean tbf, i was sitting their reading code i already have internalized for like an hour straight, i wasnt paying ANY attention...)
 
 -----------------------------------------------ACTUAL TODO LIST-----------------------------------------------------------------------------------
 1) refactor the base gun class. ✔️
@@ -199,6 +124,16 @@ adding the spritsheet and animations broke everything... FIX EVERYTHING!
 
 3.5.3) THIS IS ALSO GONNA HAPPEN IN THE MIDDLE OF LOOT! Fix enemies in the procedural generation
   they r bad, make them spawn a bit further away from walls (they litterally only spawn next to walls and it frustrates me!)
+
+3.5.4) HAPPENING IN THE MIDDLE OF LOOT! (loot related though). Re-write all code! (kinda not really), just use event driven behavior more.
+  a) write EventSystem - polls events and dispatches said events
+  b) write 'Element' - base class for everything, has a single function called 'onEvent', which will handle events.
+    i) What can recieve events? entities (straight into physics), items, projectiles, text, inventory, animation?, weapons. And also, i think all classManagers.
+      1. start slow, lets just add it into entities to start. Lets have only 1 event go through: command, which always prints.
+
+  c) adjust all current code to utilize the new functionality.
+
+THIS IS GONNA BE DIFFICULT, but it will be SO worth it.
 
 3.5) loot system (refactored):
   a) make item class.✔️

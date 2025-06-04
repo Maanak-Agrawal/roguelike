@@ -6,6 +6,7 @@ from damage.damageDealer import DamageDealer
 from entities.player import Player
 
 from shader.shaderProgram import ShaderProgram
+from misc.eventSystem import EventHandler
 
 from text.font import Font
 
@@ -40,18 +41,18 @@ class Game:
     self.assets = getAssets(loadImage('/images/spritesheet/dungeonTilesetSpritesheet.png'))
 
     self.shaderProgram = ShaderProgram(self)
+    self.eventHandler = EventHandler(self)
     self.font = Font(self)
-    self.itemManager = ItemManager(self, self.font)
 
-
+    self.itemManager = ItemManager(self.eventHandler, self, self.font)
     self.particleManager = ParticleManager(self,)
-    self.projectileManager = ProjectileManager(self)
+    self.projectileManager = ProjectileManager(self.eventHandler, self)
     self.gunManager = GunCache(self)
 
     self.tilemap = TileMap(self, )
-    self.player = Player(self, (0, 0), self.assets['player']['idle'].img().get_size(), self.assets['player']['idle'].copy(), BaseGun(self, self.assets['gun']['pistol'], 8, self.gunManager, self.projectileManager, 'normal'))
+    self.player = Player(self.eventHandler, self, (0, 0), self.assets['player']['idle'].img().get_size(), self.assets['player']['idle'].copy(), BaseGun(self.eventHandler, self, self.assets['gun']['pistol'], 8, self.gunManager, self.projectileManager, 'normal'))
 
-    self.enemyManager = EnemyManager(self)
+    self.enemyManager = EnemyManager(self.eventHandler, self)
     self.tilemap.finishInit(self.enemyManager)
 
     self.scroll = [self.player.pos[0]  - self.display.get_width() // 2, self.player.pos[1]  - self.display.get_height() // 2]
@@ -63,6 +64,7 @@ class Game:
 
     self.debugText = self.font.createText(f'FPS: {self.clock.get_fps()}', self.scroll)
     self.itemManager.placeItem('fireArrow', (0, 0))
+    self.itemManager.placeItem('poisonArrow', (100, 0))
 
   def reGenerate(self,):
     self.player.pos = [0,0]
@@ -119,7 +121,10 @@ class Game:
             self.quitGame()
 
           if event.key == pygame.K_m:
-            self.player.addDamage(DamageDealer('COMMAND', 1.0))
+            self.eventHandler.dispatch('damage', data={'sender': self, 'reciever': self.player, 'damage': DamageDealer('fire', 20)})
+
+          if (event.key == pygame.K_i):
+            self.enemyManager.addEnemy('baseEnemy', self.player.pos)
 
           if event.key == pygame.K_r:
             self.reGenerate()
@@ -210,12 +215,11 @@ class Game:
     self.tilemap.render(self.display, renderScroll)
     # because of how these managers work, handling updates and renders in 1 step is better. Its O(2n) -> O(n)
     # This ^ will occur a lot, mostly across stuff like enemies where doing(for x in list: ... ) is required
-    self.particleManager.update(self.tilemap, renderScroll)
-    self.projectileManager.update(self.tilemap, self.enemyManager.enemies, self.player,)
     self.itemManager.update(self.player, pygame.key.get_pressed()[pygame.K_RSHIFT])
+    self.projectileManager.update(self.tilemap, self.enemyManager.enemies, self.player,)
     self.enemyManager.update(self.tilemap, self.particleManager, renderScroll, self.display.get_width(), self.display.get_height())
-
     self.player.render()
+    self.particleManager.update(self.tilemap, renderScroll)
     # renders and 'upates' text.
     self.debugText.update(pygame.key.get_pressed()[pygame.K_j])
     self.font.render()
@@ -227,5 +231,6 @@ class Game:
     pygame.display.flip()
 
 pygame.init()
+# make main eventually, import this class, and litterally just do this as main()
 Game().run()
 

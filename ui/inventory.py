@@ -1,4 +1,5 @@
 import pygame
+
 # make a 'Null' item, it literally does nothing (literally.)
 class Inventory:
   def __init__(self, game):
@@ -7,6 +8,7 @@ class Inventory:
     self.activeItem = None # turn into 'Null' item object
 
   def addItem(self, item, pos=(0, 0)):
+    item.inWorld = False
     oldActive = None
     if item.type == 'passive':
       self.addPassive(item)

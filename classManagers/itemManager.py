@@ -1,33 +1,29 @@
-from loot.elementalEffects import ElementalItem, Fire
+from effects.fire import Fire
+from effects.poison import Poison
+from loot.projItems import ProjItem
 from damage.damageDealer import DamageDealer
 
+# places and updates items, while also storing them
 class ItemManager:
-  def __init__(self, game, font):
+  def __init__(self, eventHandler, game, font):
     self.game = game
     self.items = []
-    self.itemData = self.getItemData(font)
+    self.itemData = self.getItemData(eventHandler, font)
   
-  def getItemData(self, font):
+  def getItemData(self, eventHandler, font):
     items = {
-      # not actually a fireball (i wish)
-      'fireball': ElementalItem(self.game, 'common', font.createText('Fireball', (0, 0)), font.createText('shoots a fireball', (0, 0)), (0, 0), self.game.assets['redBullet']['small'], 'active', ['manualInput'], 300, Fire(260, None, DamageDealer('fire', 15/260))),
-
       # trying to make an actual passive
-      'fireArrow': ElementalItem(self.game, 'common', font.createText('Fire Arrow', (0, 0)), font.createText('Turns your bullets into fire arrows.', (0, 0)), (0, 0), self.game.assets['redBullet']['medium'], 'passive', ['shooting'], 1, Fire(60, None, DamageDealer('fire', 5/60)))
+      'fireArrow': ProjItem(eventHandler, self.game, 'common', font.createText('Fire Arrow', (0, 0)), font.createText('Turns your bullets into fire arrows.', (0, 0)), (0, 0), self.game.assets['redBullet']['medium'], 'passive', 1, Fire(eventHandler, 60, None, DamageDealer('fire', 5/60))),
+      'poisonArrow': ProjItem(eventHandler, self.game, 'uncommon', font.createText('Poision', (0, 0)), font.createText('Causes bullets to inflict poison!', (0, 0)), (0, 0), self.game.assets['redBullet']['small'], 'passive', 1, Poison(eventHandler, 60, None, DamageDealer('poison', 10/60), 0.5))
     }
 
     return items
   
   def placeItem(self, itemID, pos):
-    try:
-      item = self.itemData[itemID].copy()
-      item.setPos(pos)
-      self.items.append(item)
-    except:
-      print(f'ITEMID {itemID} DOES NOT EXIST')
-      print(self.itemData)
-      raise KeyError
+    item = self.itemData[itemID].copy()
+    item.setPos(pos)
+    self.items.append(item)
 
   def update(self, player, pickup):
     for item in self.items:
-      item.update(pickup, player.inventory, player)
+      item.update(pickup, player)

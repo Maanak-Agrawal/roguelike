@@ -16,7 +16,7 @@ def getAssets(spritesheet):
   # this is framedurations for the different animations in the game.  'topRight' 'topLeft' 'bottomRight' 'bottomLeft'
   # goes in order, so if idle animation comes first, that idle recieves a frame duration of the 1st index.
   # ^ same is true for the next few things.
-  ANIM_FRAME_DURATIONS = [12, 8, 5, 24, 12, 8] 
+  ANIM_FRAME_DURATIONS = [12, 8, 5, 8, 12, 8] 
   ANIM_LOOP = [True, True, False, True, True, True]
   ANIM_PAUSE = [False, False, False, False, False, False]
   ANIM_PAUSE_FRAME = []

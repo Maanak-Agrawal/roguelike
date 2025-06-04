@@ -168,4 +168,4 @@ class BessierCreator():
     newBez = Bessier(newPoints)
     return newBez
 
-# BessierCreator.bezCreationMode()
+BessierCreator.bezCreationMode()

@@ -1,4 +1,3 @@
-import pygame
 import random
 import funcs
 import math
@@ -7,8 +6,8 @@ from entities.damagableEntity import DamagableEntity
 
 class BaseEnemy(DamagableEntity):
   # long parameter list, kinda a pain but its whatever
-  def __init__(self, game, pos, size, sprite, entityType, hp, speed, iFrames, collision, detectionRadius, chasingSteps, movementPauseLength, targetEntity):
-    super().__init__(game, pos, size, sprite, entityType, hp, speed, iFrames)
+  def __init__(self, eventHandler, game, pos, size, sprite, entityType, hp, speed, iFrames, collision, detectionRadius, chasingSteps, movementPauseLength, targetEntity):
+    super().__init__(eventHandler, game, pos, size, sprite, entityType, hp, speed, iFrames)
     self.detectionRadius = detectionRadius
 
     # how long the enemy will chase the player for
@@ -29,11 +28,15 @@ class BaseEnemy(DamagableEntity):
     self.action = 'patrol'
 
   def copy(self,):
-    return BaseEnemy(self.game, self.pos, self.size, self.animation, self.type, self.maxHp, self.baseSpeed, self.iFrames, self.collision, self.detectionRadius, self.chasingSteps, self.movementPauseLength, self.targetEntity)
+    return BaseEnemy(self.eventHandler, self.game, self.pos, self.size, self.animation.copy(), self.type, self.maxHp, self.baseSpeed, self.iFrames, self.collision, self.detectionRadius, self.chasingSteps, self.movementPauseLength, self.targetEntity)
+
+  def handle(self, event, data):    
+    if (super().handle(event, data)):
+      return True
 
   def hasLineOfSight(self, pos, tilemap):
     # this acts as accuracy. The higher it is the more accurate (but will take significantly longer)
-    RAYCAST_STEPS = 15
+    RAYCAST_STEPS = 45
     raycastVelocity = [(pos[0] - self.pos[0]) / RAYCAST_STEPS, (pos[1] - self.pos[1]) / RAYCAST_STEPS]
 
     pos = [self.pos[0], self.pos[1]]

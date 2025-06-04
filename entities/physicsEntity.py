@@ -1,8 +1,11 @@
 from funcs import *
+from misc.element import Element
 
-
-class PhysicsEntity():
-  def __init__(self, game, pos, size, animation, entityType):
+# ` <- speed belongs in this class, just an annoying re-code i dont wanna do
+# this has no interaction, but the base classes 1000% do! 
+class PhysicsEntity(Element):
+  def __init__(self, eventHandler, game, pos, size, animation, entityType):
+    super().__init__(eventHandler)
     self.game = game
     self.pos = list(pos)
     self.size = size
@@ -31,24 +34,20 @@ class PhysicsEntity():
 
   # moves and handles collisions  
   def update(self, tilemap, movement=(0,0), collision=True,):
-    # reset collisions (for accuracy)
     self.collisions = {'left': False, 'right': False, 'top': False, 'bottom': False}
 
     # this will combine velocity (actually used as acceleration) and the plugged in movement (to get our actual velocity)
     frameMovement = (movement[0] + self.velocity[0] , movement[1] + self.velocity[1])
 
-    # handles movement and collisions in 2 steps to enable wall slide (and other nice things)
     self.pos[0] += frameMovement[0]
+    if (movement[0] != 0):
+      self.flip = movement[0] < 0  
     if frameMovement[0] != 0 and collision:
-      self.flip = movement[0] < 0
       self.xCollisions(frameMovement, tilemap,)
 
     self.pos[1] += frameMovement[1]
     if frameMovement[1] != 0 and collision:
       self.yCollisions(frameMovement, tilemap,)
-
-    # used when rendering to make sure that the entity is facing the right way
-
 
     self.animation.update()
 

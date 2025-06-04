@@ -2,7 +2,7 @@ import pygame, math
 from particles.particle import BaseParticle, GlowingParticle
 from funcs import *
 
-
+# stores and caches all particle images, while also updating/rendering them.
 class ParticleManager:
   def __init__(self, game):
     self.game = game

@@ -1,5 +1,4 @@
 from movementHandlers.angleMovement import AngleMovement
-import pygame
 
 class BaseParticle(AngleMovement):
   def __init__(self, game, angle, pos, speed, collision, color=None, timer=5, outlined=False, depth=0, particleType='normal'):
@@ -9,11 +8,6 @@ class BaseParticle(AngleMovement):
     self.outlined = outlined
     self.depth = depth
     self.type = particleType
-
-  def getSurf(self,):
-    surf = pygame.Surface((self.timer * 2, self.timer * 2))
-    pygame.draw.circle(surf, self.color, (int(surf.get_width() // 2), int(surf.get_height() // 2)), int(self.timer))
-    return surf
 
   def update(self, tilemap,):
     self.timer = max(0, self.timer - 0.1)

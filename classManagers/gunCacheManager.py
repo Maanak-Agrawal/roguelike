@@ -1,5 +1,6 @@
 import pygame
 
+# handles gun images (rotating, and storing)
 class GunCache:
   def __init__(self, game):
     self.game = game
